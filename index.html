@@ -1,120 +1,3177 @@
+```html
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="dark">
 <head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>3D Human Anatomy Explorer — Built by Prashant</title>
-<style>
-:root{--bg:#07111f;--panel:#101e31;--cyan:#39d9ff;--text:#eaf5ff;--muted:#91a9c2}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#142b46,#060b13 65%);color:var(--text);font-family:Inter,system-ui,Arial;min-height:100vh}
-header{padding:16px 20px;border-bottom:1px solid #29445d;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-h1{font-size:20px;margin:0}header small{color:var(--muted)}button,select,input{background:#14243a;color:var(--text);border:1px solid #33516b;border-radius:10px;padding:10px 12px;font:inherit}button{cursor:pointer;transition:.15s}button:hover{border-color:var(--cyan);box-shadow:0 0 14px #39d9ff33}button.active{background:#0d536d;border-color:var(--cyan)}
-main{display:grid;grid-template-columns:260px minmax(0,1fr) 290px;gap:14px;padding:14px;min-height:calc(100vh - 70px)}.panel{background:#0c1728cc;border:1px solid #233b55;border-radius:16px;padding:14px;box-shadow:0 10px 30px #0003}.side h3{margin:4px 0 12px}.syslist{display:grid;gap:8px}.syslist button{text-align:left}.stage{position:relative;min-height:600px;background:radial-gradient(ellipse at center,#16314a66,#09132200 65%);border:1px solid #25415b;border-radius:18px;overflow:hidden}#scene{width:100%;height:100%;position:absolute;inset:0}.stagebar{position:absolute;top:12px;left:12px;right:12px;display:flex;gap:7px;flex-wrap:wrap;z-index:2}.stagebar button{padding:8px 10px}.bottomhint{position:absolute;bottom:12px;left:12px;color:#adc5dc;background:#091322bb;padding:9px 12px;border-radius:10px;font-size:12px}
-.info h2{margin:0 0 4px}.info p{line-height:1.55;color:#c5d6e8}.muted{color:var(--muted)}.voicecontrols{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.wide{grid-column:1/-1}.slider{width:100%}.pill{display:inline-block;background:#143a50;color:#9cecff;padding:5px 8px;border-radius:999px;font-size:12px;margin:3px}.search{width:100%;margin-bottom:10px}.hidden{display:none}.quizbox{margin-top:14px;border-top:1px solid #263f57;padding-top:12px}.footer{text-align:center;padding:12px;color:#7891aa;font-size:12px}
-@media(max-width:1000px){main{grid-template-columns:220px 1fr}.info{grid-column:1/-1}.stage{min-height:520px}}
-@media(max-width:650px){header{padding:9px 12px}header h1{font-size:15px}header small{font-size:10px}main{display:flex;flex-direction:column;padding:6px;gap:8px}.stage{height:calc(100dvh - 150px);min-height:480px;order:1}.side{order:2;padding:10px}.info{order:3;padding:12px}.syslist{grid-template-columns:1fr 1fr}.stagebar{max-height:38%;overflow:auto}.bottomhint{font-size:10px;left:5px;right:5px;text-align:center;padding:5px}body.fullscene main{padding:0;gap:0}body.fullscene header,body.fullscene .side,body.fullscene .info,body.fullscene .footer{display:none}body.fullscene .stage{height:100dvh;min-height:100dvh;border-radius:0;border:0}body.fullscene #scene{height:100dvh} }
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3D Human Anatomy Explorer</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Three.js & OrbitControls with multi-CDN fallback + custom fallback camera support -->
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+  <script>
+    (function loadOrbitControls() {
+      const urls = [
+        'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/js/controls/OrbitControls.js',
+        'https://unpkg.com/three@0.160.0/examples/js/controls/OrbitControls.js'
+      ];
+      function tryLoad(idx) {
+        if (!window.THREE || idx >= urls.length) return;
+        const s = document.createElement('script');
+        s.src = urls[idx];
+        s.async = false;
+        s.onerror = () => tryLoad(idx + 1);
+        document.head.appendChild(s);
+      }
+      tryLoad(0);
+    })();
+  </script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', 'Noto Sans Devanagari', system-ui, -apple-system, sans-serif;
+      background-color: #050914;
+      color: #f1f5f9;
+      margin: 0;
+      overflow-x: hidden;
+    }
+
+    .glass-panel {
+      background: rgba(11, 19, 38, 0.78);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(56, 189, 248, 0.24);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+
+    .neon-glow {
+      box-shadow: 0 0 18px rgba(0, 229, 255, 0.28), 0 0 36px rgba(14, 165, 233, 0.14);
+    }
+
+    .neon-active {
+      border-color: #00e5ff !important;
+      background: rgba(0, 229, 255, 0.18) !important;
+      box-shadow: 0 0 16px rgba(0, 229, 255, 0.35);
+    }
+
+    .neon-text {
+      text-shadow: 0 0 14px rgba(0, 229, 255, 0.55);
+    }
+
+    #canvas-wrap {
+      position: relative;
+      width: 100%;
+      flex: 1;
+      min-height: 480px;
+      background: radial-gradient(circle at 50% 42%, rgba(0, 229, 255, 0.14) 0%, rgba(10, 19, 41, 0.85) 55%, rgba(4, 8, 18, 0.98) 100%);
+      overflow: hidden;
+      touch-action: none;
+      user-select: none;
+    }
+
+    #anatomy-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    #leader-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    #labels-layer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 15;
+    }
+
+    .anatomy-label-chip {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      pointer-events: auto;
+      cursor: pointer;
+      white-space: nowrap;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 9999px;
+      background: rgba(7, 15, 32, 0.86);
+      color: #e0f2fe;
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+      transition: transform 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .anatomy-label-chip:hover {
+      transform: translate(-50%, -50%) scale(1.07);
+      border-color: #00e5ff;
+      background: rgba(14, 116, 144, 0.65);
+    }
+
+    .anatomy-label-chip.is-selected {
+      background: rgba(0, 229, 255, 0.25);
+      border-color: #00e5ff;
+      color: #ffffff;
+      box-shadow: 0 0 14px rgba(0, 229, 255, 0.65);
+    }
+
+    @keyframes scanSweep {
+      0% { top: 10%; opacity: 0.3; }
+      50% { top: 88%; opacity: 0.9; }
+      100% { top: 10%; opacity: 0.3; }
+    }
+
+    .scan-beam {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(80vw, 380px);
+      height: 2px;
+      background: linear-gradient(90deg, transparent, #00e5ff, #ffffff, #00e5ff, transparent);
+      box-shadow: 0 0 18px #00e5ff;
+      animation: scanSweep 2.4s ease-in-out infinite;
+      pointer-events: none;
+    }
+
+    @keyframes pulseBeacon {
+      0%, 100% { transform: scale(1); opacity: 0.95; }
+      50% { transform: scale(1.18); opacity: 0.35; }
+    }
+
+    .speaking-beacon {
+      animation: pulseBeacon 1.2s ease-in-out infinite;
+    }
+
+    /* Minimal distraction Focus / Zen Body Mode */
+    body.focus-mode header,
+    body.focus-mode aside,
+    body.focus-mode footer {
+      display: none !important;
+    }
+
+    body.focus-mode main {
+      display: block !important;
+      max-width: 100% !important;
+      padding: 0 !important;
+      margin: 0 !important;
+      height: 100vh !important;
+    }
+
+    body.focus-mode #center-col,
+    body.focus-mode #viewer-card {
+      height: 100vh !important;
+      border-radius: 0 !important;
+      border: none !important;
+    }
+
+    body.focus-mode #voice-bar {
+      position: fixed;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(94vw, 760px);
+      z-index: 45;
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.5);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(56, 189, 248, 0.35);
+      border-radius: 9999px;
+    }
+  </style>
 </head>
-<body>
-<header><div><h1>🧬 3D Human Anatomy Explorer</h1><small>Interactive learning • Built by Prashant ❤️</small></div><div><select id="lang"><option value="ne">नेपाली आवाज र पाठ</option><option value="en">English voice & text</option></select> <button id="voiceToggle" class="active">🔊 Voice ON</button></div></header>
-<main>
-<aside class="panel side"><h3>Body systems</h3><input class="search" id="search" placeholder="🔎 Search parts (heart, brain...)"><div class="syslist" id="systems"></div><h3 style="margin-top:16px">Layers</h3><div class="syslist"><button id="skin">🧍 Skin / Body</button><button id="skeleton">🦴 Skeleton</button><button id="organs">🫀 Organs</button><button id="muscles">💪 Muscles (visual)</button></div></aside>
-<section class="stage"><div id="scene"></div><div class="stagebar"><button data-view="front">Front</button><button data-view="back">Back</button><button data-view="left">Left</button><button data-view="right">Right</button><button id="reset">↻ Reset</button><button id="labels">Labels ON</button><button id="loadModel">📦 Load GLB/GLTF</button><button id="fullscreen">⛶ Fullscreen</button><input id="modelFile" type="file" accept=".glb,.gltf" hidden></div><div class="bottomhint">Drag to rotate • Scroll to zoom • Tap a glowing part • Import a 3D model file</div></section>
-<aside class="panel info"><div id="details"><span class="pill">Welcome</span><h2>Explore the human body</h2><p>Tap a body region or choose a part from search to learn its name and function. This anatomy-inspired 3D study model is for educational exploration.</p></div><div class="voicecontrols"><button id="speak">▶ Speak</button><button id="stop">⏹ Stop</button><button id="pause">⏸ Pause</button><button id="resume">▶ Resume</button></div><label class="muted">Speaking speed</label><input id="speed" class="slider" type="range" min=".6" max="1.4" step=".1" value="1"><label class="muted">Volume</label><input id="volume" class="slider" type="range" min="0" max="1" step=".1" value="1"><div class="quizbox"><h3>🧠 Quick quiz</h3><p id="question">Press start for a question.</p><div id="answers"></div><button id="quiz" class="wide" style="margin-top:8px">Start / Next question</button><p id="feedback"></p></div></aside>
-</main><div class="footer">Built by Prashant ❤️ • Educational visualization, not a medical diagnostic tool</div>
-<script type="module">
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-import {GLTFLoader} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
-const parts=[
-{name:'Brain',sys:'Nervous System',pos:[0,2.65,0],shape:'sphere',scale:[.38,.35,.34],hi:'मस्तिष्क शरीर का नियंत्रण केंद्र है। यह सोचने, याद रखने, संवेदना और शरीर के अनेक कार्यों को नियंत्रित करता है।',en:'The brain is the control center of the nervous system. It supports thought, memory, sensation and coordinates many body functions.',ne:'मस्तिष्क शरीरको नियन्त्रण केन्द्र हो। यसले सोचाइ, स्मरण, संवेदना र शरीरका धेरै कार्यहरू नियन्त्रण गर्छ।'},
-{name:'Skull',sys:'Skeletal System',pos:[0,2.65,0],shape:'sphere',scale:[.42,.4,.38],hi:'खोपड़ी मस्तिष्क की रक्षा करती है और चेहरे की संरचना को सहारा देती है।',en:'The skull protects the brain and supports the structure of the face.',ne:'खोपडीले मस्तिष्कको सुरक्षा गर्छ र अनुहारको संरचनालाई सहारा दिन्छ।'},
-{name:'Eyes',sys:'Sensory System',pos:[0,2.76,.29],shape:'sphere',scale:[.1,.08,.07],hi:'आँखें प्रकाश को ग्रहण करती हैं और दृष्टि में मदद करती हैं।',en:'The eyes detect light and help us see.',ne:'आँखाले प्रकाश ग्रहण गर्छ र हामीलाई देख्न मद्दत गर्छ।'},
-{name:'Lungs',sys:'Respiratory System',pos:[0,1.65,.02],shape:'sphere',scale:[.48,.52,.22],hi:'फेफड़े साँस के दौरान ऑक्सीजन लेने और कार्बन डाइऑक्साइड बाहर निकालने में मदद करते हैं।',en:'The lungs help take oxygen into the blood and remove carbon dioxide during breathing.',ne:'फोक्सोले सास लिँदा अक्सिजन शरीरमा लिन र कार्बन डाइअक्साइड बाहिर निकाल्न मद्दत गर्छ।'},
-{name:'Heart',sys:'Circulatory System',pos:[.15,1.65,.25],shape:'sphere',scale:[.22,.27,.2],hi:'हृदय रक्त को पूरे शरीर में पंप करता है ताकि कोशिकाओं तक ऑक्सीजन और पोषक तत्व पहुँचें।',en:'The heart pumps blood throughout the body, delivering oxygen and nutrients to cells.',ne:'मुटुले शरीरभरि रगत पम्प गर्छ, जसले कोशिकाहरूमा अक्सिजन र पोषक तत्व पुर्\u200dयाउँछ।'},
-{name:'Liver',sys:'Digestive System',pos:[-.28,1.15,.12],shape:'sphere',scale:[.4,.23,.2],hi:'यकृत पोषक तत्वों को संसाधित करता है, कुछ पदार्थों को साफ करता है और पित्त बनाता है।',en:'The liver processes nutrients, helps detoxify substances and produces bile.',ne:'कलेजोले पोषक तत्व प्रशोधन गर्छ, केही पदार्थ हटाउन मद्दत गर्छ र पित्त उत्पादन गर्छ।'},
-{name:'Stomach',sys:'Digestive System',pos:[.22,1.12,.15],shape:'sphere',scale:[.27,.34,.18],hi:'पेट भोजन को मिलाता है और अम्ल व एंजाइमों की मदद से पाचन करता है।',en:'The stomach mixes food and helps digest it using acid and enzymes.',ne:'पेटले खाना मिसाउँछ र अम्ल तथा एन्जाइमको सहायताले पचाउँछ।'},
-{name:'Kidneys',sys:'Urinary System',pos:[-.3,.95,-.1],shape:'sphere',scale:[.17,.22,.15],hi:'गुर्दे रक्त को फ़िल्टर करते हैं, अपशिष्ट निकालते हैं और पानी व इलेक्ट्रोलाइट संतुलन बनाए रखते हैं।',en:'The kidneys filter blood, remove waste and help regulate water and electrolyte balance.',ne:'मिर्गौलाले रगत छान्छ, फोहोर हटाउँछ र पानी तथा इलेक्ट्रोलाइट सन्तुलन कायम राख्न मद्दत गर्छ।'},
-{name:'Intestines',sys:'Digestive System',pos:[0,.75,.12],shape:'sphere',scale:[.38,.35,.18],hi:'आँतें भोजन से पोषक तत्व और पानी अवशोषित करती हैं।',en:'The intestines absorb nutrients and water from digested food.',ne:'आन्द्राले पचाइएको खानाबाट पोषक तत्व र पानी सोस्छ।'},
-{name:'Spine',sys:'Skeletal System',pos:[0,1.5,-.2],shape:'cylinder',scale:[.11,1.35,.11],hi:'रीढ़ शरीर को सहारा देती है, लचीलापन देती है और मेरुरज्जु की रक्षा करती है।',en:'The spine supports the body, allows movement and protects the spinal cord.',ne:'मेरुदण्डले शरीरलाई सहारा दिन्छ, चलायमान बनाउँछ र मेरुरज्जुको सुरक्षा गर्छ।'},
-{name:'Pelvis',sys:'Skeletal System',pos:[0,.55,0],shape:'sphere',scale:[.4,.23,.24],hi:'पेल्विस धड़ और पैरों को जोड़ती है तथा कई आंतरिक अंगों को सहारा देती है।',en:'The pelvis connects the trunk and legs and supports several internal organs.',ne:'पेल्भिसले धड र खुट्टालाई जोड्छ र भित्री अंगहरूलाई सहारा दिन्छ।'},
-{name:'Arm',sys:'Muscular System',pos:[-.65,1.45,0],shape:'cylinder',scale:[.13,.72,.13],hi:'बाँह और उसके जोड़ उठाने, पहुँचने और वस्तुओं को पकड़ने जैसी गतिविधियों में मदद करते हैं।',en:'The arm and its joints help with lifting, reaching and manipulating objects.',ne:'हातले उठाउने, पुग्ने र वस्तु समात्ने गतिविधिमा मद्दत गर्छ।'},
-{name:'Leg',sys:'Muscular System',pos:[-.22,-.1,0],shape:'cylinder',scale:[.17,.95,.17],hi:'पैर शरीर का वजन उठाते हैं और चलने, दौड़ने तथा संतुलन में मदद करते हैं।',en:'The legs support body weight and help with walking, running and balance.',ne:'खुट्टाले शरीरको वजन धान्छ र हिँड्न, दौडन तथा सन्तुलन कायम गर्न मद्दत गर्छ।'},
-{name:'Skin',sys:'Integumentary System',pos:[0,1.2,0],shape:'sphere',scale:[.7,1.6,.3],hi:'त्वचा शरीर की बाहरी सुरक्षा परत है। यह तापमान नियंत्रित करने और संवेदना में मदद करती है।',en:'Skin is the body’s protective outer barrier and helps regulate temperature and sensation.',ne:'छाला शरीरको बाहिरी सुरक्षा तह हो। यसले तापक्रम नियन्त्रण र संवेदनामा मद्दत गर्छ।'}
-];
-const sysnames=['All systems','Skeletal System','Muscular System','Nervous System','Circulatory System','Respiratory System','Digestive System','Urinary System','Endocrine System','Integumentary System','Sensory System'];
-let chosen=parts[0],voice=true,labelsOn=true,activeSystem='All systems';
-const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(document.querySelector('.stage').clientWidth,document.querySelector('.stage').clientHeight);renderer.setClearColor(0,0);document.querySelector('#scene').appendChild(renderer.domElement);
-const scene=new THREE.Scene();scene.background=null;
-const camera=new THREE.PerspectiveCamera(40,renderer.domElement.clientWidth/renderer.domElement.clientHeight,.1,100);camera.position.set(0,2.3,7);
-scene.add(new THREE.HemisphereLight(0x9edfff,0x192337,2));let light=new THREE.DirectionalLight(0xffffff,2);light.position.set(3,4,5);scene.add(light);
-const group=new THREE.Group();scene.add(group);
-const mats={body:new THREE.MeshStandardMaterial({color:0xb9c8d9,roughness:.5,transparent:true,opacity:.24}),bone:new THREE.MeshStandardMaterial({color:0xe7f3ff,roughness:.5}),organ:new THREE.MeshStandardMaterial({color:0xff6688,roughness:.4}),muscle:new THREE.MeshStandardMaterial({color:0xc45b70,roughness:.55}),highlight:new THREE.MeshStandardMaterial({color:0x35dcff,emissive:0x1b9ec4,emissiveIntensity:1.1})};
-const meshes=[];
-function addMesh(name,geom,pos,scale,mat){let m=new THREE.Mesh(geom,mat);m.position.set(...pos);m.scale.set(...scale);m.userData.part=name;group.add(m);meshes.push(m);return m}
-// mannequin simplified anatomy silhouette built from selectable shapes
-addMesh('Body',new THREE.CapsuleGeometry(.48,.95,6,12),[0,1.35,0],[1,1, .6],mats.body);
-addMesh('Body',new THREE.SphereGeometry(.32,20,16),[0,2.65,0],[1,1.15,.9],mats.body);
-addMesh('Body',new THREE.CylinderGeometry(.18,.23,.25,16),[0,2.27,0],[1,1,1],mats.body);
-for(let s of [-1,1]){addMesh('Arm',new THREE.CapsuleGeometry(.13,.6,4,8),[s*.62,1.5,0],[1,1,1],mats.body);addMesh('Arm',new THREE.CapsuleGeometry(.1,.48,4,8),[s*.76,.92,0],[1,1,1],mats.body);addMesh('Leg',new THREE.CapsuleGeometry(.18,.72,5,10),[s*.22,.3,0],[1,1,1],mats.body);addMesh('Leg',new THREE.CapsuleGeometry(.13,.65,5,10),[s*.22,-.55,0],[1,1,1],mats.body)}
-// Anatomy-inspired detail overlays: paired lung lobes and kidney shapes for a richer 3D study view.
-function detailMesh(name, geometry, pos, scale, material){return addMesh(name,geometry,pos,scale,material)}
-// Lung lobes: softly segmented forms, same selectable name
-for(const side of [-1,1]){
- detailMesh('Lungs',new THREE.SphereGeometry(1,24,18),[side*.22,1.72,.07],[.24,.42,.17],mats.organ);
- detailMesh('Kidneys',new THREE.SphereGeometry(1,24,18),[side*.30,.98,-.08],[.13,.19,.11],mats.organ);
-}
-// Heart's lower tapered contour is approximated with overlapping anatomical-inspired lobes
-detailMesh('Heart',new THREE.SphereGeometry(1,28,22),[.17,1.56,.29],[.14,.21,.17],mats.organ);
-// Selected part proxy geometry
-parts.forEach(p=>{let geo;
-if(p.name==='Heart'){geo=new THREE.SphereGeometry(1,28,22);p.scale=[.22,.27,.20];}
-else if(p.name==='Lungs'){geo=new THREE.SphereGeometry(1,28,22);}
-else if(p.name==='Brain'){geo=new THREE.SphereGeometry(1,32,24);}
-else if(p.shape==='cylinder'){geo=new THREE.CylinderGeometry(.1,.1,1,16);}
-else{geo=new THREE.SphereGeometry(1,28,22);}let mat=p.sys==='Skeletal System'?mats.bone:p.sys==='Muscular System'?mats.muscle:mats.organ;let m=addMesh(p.name,geo,p.pos,p.scale,mat);p.mesh=m});
-let floor=new THREE.GridHelper(5,20,0x244e69,0x152a3c);floor.position.y=-1.1;scene.add(floor);
-let ray=new THREE.Raycaster(),pointer=new THREE.Vector2();let drag=false,lastX=0,lastY=0;
-renderer.domElement.addEventListener('pointerdown',e=>{drag=true;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)});
-renderer.domElement.addEventListener('pointermove',e=>{if(drag){group.rotation.y+=(e.clientX-lastX)*.008;group.rotation.x+=(e.clientY-lastY)*.004;lastX=e.clientX;lastY=e.clientY}});
-renderer.domElement.addEventListener('pointerup',()=>drag=false);
-renderer.domElement.addEventListener('click',e=>{let r=renderer.domElement.getBoundingClientRect();pointer.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1);ray.setFromCamera(pointer,camera);let hit=ray.intersectObjects(meshes);if(hit.length){let nm=hit[0].object.userData.part;let p=parts.find(x=>x.name===nm);if(p)select(p)}});
-renderer.domElement.addEventListener('wheel',e=>{camera.position.z=Math.max(3,Math.min(10,camera.position.z+e.deltaY*.005))});
-function resize(){let stage=document.querySelector('.stage');renderer.setSize(stage.clientWidth,stage.clientHeight);camera.aspect=stage.clientWidth/stage.clientHeight;camera.updateProjectionMatrix()}window.addEventListener('resize',resize);
-function animate(){requestAnimationFrame(animate);renderer.render(scene,camera)}animate();
-function select(p){chosen=p;meshes.forEach(m=>{let match=m.userData.part===p.name;m.material=match?mats.highlight:(m.userData.part==='Body'?mats.body:(parts.find(x=>x.name===m.userData.part)?.sys==='Skeletal System'?mats.bone:parts.find(x=>x.name===m.userData.part)?.sys==='Muscular System'?mats.muscle:mats.organ))});renderDetails();speakText(textFor(p))}
-function textFor(p){return document.querySelector('#lang').value==='ne'?`${p.name}. ${p.ne||p.en}`:`${p.name}. ${p.en}`}
-function speakText(t){if(!voice||!('speechSynthesis'in window))return;speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(t);u.lang=document.querySelector('#lang').value==='ne'?'ne-NP':'en-US';u.rate=Number(document.querySelector('#speed').value);u.volume=Number(document.querySelector('#volume').value);let vs=speechSynthesis.getVoices();let v=vs.find(v=>v.lang.toLowerCase().startsWith(u.lang.toLowerCase()));if(v)u.voice=v;speechSynthesis.speak(u)}
-function renderDetails(){let hi=document.querySelector('#lang').value==='ne';document.querySelector('#details').innerHTML=`<span class="pill">${chosen.sys}</span><h2>${chosen.name}</h2><p>${hi?(chosen.ne||chosen.en):chosen.en}</p><p class="muted">Tap Speak to replay this explanation.</p>`}
-document.querySelector('#systems').innerHTML=sysnames.map(s=>`<button data-sys="${s}" class="${s===activeSystem?'active':''}">${s}</button>`).join('');
-document.querySelectorAll('[data-sys]').forEach(b=>b.onclick=()=>{activeSystem=b.dataset.sys;document.querySelectorAll('[data-sys]').forEach(x=>x.classList.toggle('active',x===b));let filtered=parts.filter(p=>activeSystem==='All systems'||p.sys===activeSystem);if(filtered.length)select(filtered[0]);meshes.forEach(m=>{let p=parts.find(x=>x.name===m.userData.part);m.visible=!p||activeSystem==='All systems'||p.sys===activeSystem})});
-document.querySelector('#search').addEventListener('input',e=>{let q=e.target.value.toLowerCase();let p=parts.find(p=>p.name.toLowerCase().includes(q));if(p&&q.length>1)select(p)});
-document.querySelector('#lang').onchange=()=>renderDetails();
-document.querySelector('#voiceToggle').onclick=()=>{voice=!voice;document.querySelector('#voiceToggle').textContent=voice?'🔊 Voice ON':'🔇 Voice OFF';document.querySelector('#voiceToggle').classList.toggle('active',voice);if(!voice)speechSynthesis.cancel()};
-document.querySelector('#speak').onclick=()=>speakText(textFor(chosen));document.querySelector('#stop').onclick=()=>speechSynthesis.cancel();document.querySelector('#pause').onclick=()=>speechSynthesis.pause();document.querySelector('#resume').onclick=()=>speechSynthesis.resume();
-document.querySelector('#reset').onclick=()=>{group.rotation.set(0,0,0);camera.position.set(0,2.3,7);camera.lookAt(0,1,0)};
-document.querySelector('#fullscreen').onclick=()=>document.body.classList.toggle('fullscene');
-document.querySelector('#labels').onclick=()=>{labelsOn=!labelsOn;document.querySelector('#labels').textContent=labelsOn?'Labels ON':'Labels OFF'};
-document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{group.rotation.set(0,0,0);let v=b.dataset.view;camera.position.set(v==='left'?-7:v==='right'?7:0,2.3,v==='back'?-7:7);camera.lookAt(0,1,0)});
-['skin','skeleton','organs','muscles'].forEach(id=>document.querySelector('#'+id).onclick=()=>{let sys=id==='skeleton'?'Skeletal System':id==='muscles'?'Muscular System':id==='organs'?'All systems':'All systems';if(id==='skin')select(parts.find(p=>p.name==='Skin'));else{activeSystem=sys;document.querySelectorAll('[data-sys]').forEach(x=>x.classList.toggle('active',x.dataset.sys===sys));meshes.forEach(m=>{let p=parts.find(x=>x.name===m.userData.part);m.visible=!p||sys==='All systems'||p.sys===sys});let p=parts.find(p=>p.sys===sys);if(p)select(p)}});
+<body class="min-h-screen flex flex-col bg-[#050914] text-slate-100">
 
-// Simple quiz: one-question cycle
-let qi=0;const quizItems=[{q:'Which organ pumps blood?',a:['Heart','Liver','Lungs'],correct:0},{q:'Which organ helps us breathe?',a:['Stomach','Lungs','Kidneys'],correct:1},{q:'What protects the brain?',a:['Skull','Pelvis','Liver'],correct:0},{q:'Which organ filters blood and makes urine?',a:['Heart','Kidneys','Eyes'],correct:1}];
-function quiz(){let q=quizItems[qi%quizItems.length];document.querySelector('#question').textContent=q.q;document.querySelector('#feedback').textContent='';document.querySelector('#answers').innerHTML=q.a.map((a,i)=>`<button style="display:block;width:100%;margin:5px 0" data-a="${i}">${a}</button>`).join('');document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{let ok=Number(b.dataset.a)===q.correct;let msg=ok?'Correct!':'Not quite. Correct answer: '+q.a[q.correct];document.querySelector('#feedback').textContent=msg;if(voice)speakText(msg);qi++})}
-document.querySelector('#quiz').onclick=quiz;
+  <!-- 1. FAST 1.5s STARTUP & LOADING SCREEN (AUTO-DISMISSES AT 100% + SKIP BUTTON) -->
+  <div id="startup-screen" class="fixed inset-0 z-50 flex flex-col justify-between bg-[radial-gradient(circle_at_50%_48%,rgba(0,229,255,0.08)_0%,rgba(5,9,20,0.74)_60%,rgba(3,6,14,0.92)_100%)] transition-opacity duration-500">
+    <div class="scan-beam"></div>
 
-const importedModels=[];
-document.querySelector('#loadModel').onclick=()=>document.querySelector('#modelFile').click();
-document.querySelector('#modelFile').addEventListener('change',ev=>{
- const file=ev.target.files?.[0]; if(!file)return;
- const url=URL.createObjectURL(file);
- new GLTFLoader().load(url,g=>{
-  const model=g.scene; model.scale.setScalar(1); model.position.set(0,0,0);
-  group.add(model); importedModels.push(model);
-  document.querySelector('#details').innerHTML='<span class="pill">3D model loaded</span><h2>'+file.name.replace(/[<>]/g,'')+'</h2><p>Imported model is now in the 3D scene. Rotate and zoom to inspect it.</p>';
-  URL.revokeObjectURL(url);
- },undefined,err=>{alert('Model could not be loaded. Try a valid .glb file.');URL.revokeObjectURL(url);});
- ev.target.value='';
-});
+    <div class="pt-7 sm:pt-10 px-4 text-center relative z-10">
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/15 border border-cyan-400/40 text-cyan-200 text-[11px] font-semibold tracking-wider uppercase mb-2">
+        <span class="w-2 h-2 rounded-full bg-cyan-400 animate-ping"></span>
+        <span>WebGL 3D &bull; Nepali &amp; English AI Voice</span>
+      </div>
+      <h1 id="startup-heading" class="text-2xl sm:text-4xl md:text-5xl font-extrabold text-white neon-text tracking-tight">
+        3D Human Anatomy Explorer
+      </h1>
+      <p class="mt-1.5 text-xs sm:text-sm font-semibold text-cyan-300">
+        Built by Prashant ❤️
+      </p>
+    </div>
 
-renderDetails();speechSynthesis?.getVoices();
-</script>
-</body></html>
+    <!-- Center open area showcasing live rotating 3D human model behind screen -->
+    <div class="flex-1 flex items-center justify-center pointer-events-none">
+      <div class="w-52 h-52 sm:w-72 sm:h-72 rounded-full border border-cyan-400/20 shadow-[0_0_55px_rgba(0,229,255,0.16)]"></div>
+    </div>
+
+    <div class="pb-7 sm:pb-10 px-4 flex justify-center relative z-10">
+      <div class="w-full max-w-md glass-panel rounded-2xl p-4 sm:p-5 border border-cyan-400/40">
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <span id="startup-stage-label" class="text-xs sm:text-sm font-semibold text-cyan-100">
+            Initializing 3D Anatomy Explorer
+          </span>
+          <span id="startup-pct-label" class="text-xs sm:text-sm font-mono font-bold text-cyan-300">
+            0%
+          </span>
+        </div>
+        <div class="w-full h-2.5 rounded-full bg-slate-950 border border-sky-400/30 overflow-hidden p-0.5">
+          <div id="startup-bar" class="h-full w-0 rounded-full bg-gradient-to-r from-sky-500 via-cyan-400 to-emerald-300 shadow-[0_0_12px_#00e5ff] transition-all duration-75"></div>
+        </div>
+        <div class="mt-3 flex items-center justify-between gap-2">
+          <span class="text-[11px] text-sky-300/80">10 Body Systems &bull; 39 Parts</span>
+          <button id="btn-enter-explorer" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-cyan-500/25 hover:bg-cyan-500/40 text-cyan-100 border border-cyan-400/50 transition cursor-pointer">
+            Enter Explorer
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. TOP NAVIGATION BAR -->
+  <header class="glass-panel sticky top-0 z-30 border-b border-sky-400/20 px-3 sm:px-5 py-2.5">
+    <div class="max-w-[1680px] mx-auto flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-400/25 to-blue-600/30 border border-cyan-400/50 flex items-center justify-center text-lg neon-glow">
+          🧬
+        </div>
+        <div>
+          <h2 id="ui-app-title" class="text-sm sm:text-base font-extrabold text-white neon-text leading-tight">
+            3D Human Anatomy Explorer
+          </h2>
+          <p id="ui-app-subtitle" class="text-[11px] text-sky-300/85 hidden sm:block">
+            Interactive 3D Systems, Organs, Bones, Muscles &amp; Voice Narrator
+          </p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+        <!-- Male / Female Toggle -->
+        <div class="flex items-center bg-slate-950/80 p-0.5 rounded-xl border border-sky-400/30">
+          <button id="btn-sex-male" type="button" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-cyan-500/25 text-cyan-200 border border-cyan-400/50 transition cursor-pointer">
+            ♂ <span id="ui-male">Male</span>
+          </button>
+          <button id="btn-sex-female" type="button" class="px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-300 hover:text-white border border-transparent transition cursor-pointer">
+            ♀ <span id="ui-female">Female</span>
+          </button>
+        </div>
+
+        <!-- Beginner Mode -->
+        <button id="btn-beginner-mode" type="button" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-900/90 hover:bg-sky-500/20 text-sky-200 border border-sky-400/30 transition cursor-pointer">
+          🎓 <span id="ui-beginner-btn">Beginner Mode</span>
+        </button>
+
+        <!-- Quiz Mode -->
+        <button id="btn-quiz-mode" type="button" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-900/90 hover:bg-purple-500/20 text-purple-200 border border-purple-400/35 transition cursor-pointer">
+          🧠 <span id="ui-quiz-btn">Quiz Mode</span>
+        </button>
+
+        <!-- Sound SFX Toggle -->
+        <button id="btn-sfx-toggle" type="button" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-900/90 hover:bg-emerald-500/20 text-emerald-200 border border-emerald-400/35 transition cursor-pointer">
+          🔊 <span id="ui-sfx-label">SFX ON</span>
+        </button>
+
+        <!-- Language Switcher (English / Nepali) -->
+        <div class="flex items-center bg-slate-950/80 p-0.5 rounded-xl border border-cyan-400/35">
+          <button id="btn-lang-en" type="button" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-cyan-500/25 text-cyan-200 border border-cyan-400/50 transition cursor-pointer">
+            EN
+          </button>
+          <button id="btn-lang-ne" type="button" class="px-2.5 py-1 rounded-lg text-xs font-bold text-slate-300 hover:text-white border border-transparent transition cursor-pointer">
+            नेपाली
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Error Banner (Shown only if WebGL / initialization encounters an error) -->
+  <div id="error-banner" class="hidden mx-3 sm:mx-5 mt-2 px-4 py-2.5 rounded-xl bg-rose-950/85 border border-rose-400/50 text-rose-100 text-xs sm:text-sm flex items-center justify-between gap-3">
+    <span id="error-banner-text">WebGL recovery notice</span>
+    <button id="btn-retry-3d" type="button" class="px-3 py-1 rounded-lg bg-rose-500/30 hover:bg-rose-500/45 font-semibold border border-rose-300/40 cursor-pointer">
+      Retry 3D
+    </button>
+  </div>
+
+  <!-- 3. MAIN WORKSPACE -->
+  <main class="flex-1 max-w-[1680px] w-full mx-auto p-2.5 sm:p-4 grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-4 items-stretch">
+
+    <!-- LEFT SIDEBAR: SEARCH, LAYERS & 10 BODY SYSTEMS -->
+    <aside class="lg:col-span-3 glass-panel rounded-2xl p-3 sm:p-4 flex flex-col gap-3.5 max-h-[820px] overflow-y-auto order-2 lg:order-1">
+      <!-- Search Box -->
+      <div>
+        <label for="part-search-input" id="ui-search-label" class="block text-xs font-semibold uppercase tracking-wider text-sky-300 mb-1.5">
+          Search Body Parts
+        </label>
+        <div class="relative">
+          <input
+            id="part-search-input"
+            type="text"
+            placeholder="Search Heart, Brain, Skull, Spine..."
+            class="w-full px-3 py-2 rounded-xl bg-slate-950/85 border border-sky-400/30 focus:border-cyan-400 focus:outline-none text-xs sm:text-sm text-white placeholder-slate-400"
+          />
+          <button id="btn-clear-search" type="button" title="Clear" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white text-xs cursor-pointer">
+            ✕
+          </button>
+        </div>
+        <div id="search-results-list" class="mt-1.5 flex flex-col gap-1 max-h-40 overflow-y-auto"></div>
+      </div>
+
+      <!-- Layer Toggles -->
+      <div class="bg-slate-950/55 rounded-xl p-3 border border-sky-400/20">
+        <div class="flex items-center justify-between mb-2">
+          <span id="ui-layers-title" class="text-xs font-semibold uppercase tracking-wider text-sky-300">
+            Visibility Layers
+          </span>
+          <button id="btn-reset-layers" type="button" class="text-[11px] text-cyan-300 hover:underline cursor-pointer">
+            Show All
+          </button>
+        </div>
+        <div class="grid grid-cols-2 gap-1.5">
+          <button type="button" data-layer-btn="skin" class="layer-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center justify-between bg-cyan-500/20 border border-cyan-400/50 text-white cursor-pointer">
+            <span id="ui-layer-skin">Skin</span>
+            <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
+          </button>
+          <button type="button" data-layer-btn="muscles" class="layer-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center justify-between bg-cyan-500/20 border border-cyan-400/50 text-white cursor-pointer">
+            <span id="ui-layer-muscles">Muscles</span>
+            <span class="w-2 h-2 rounded-full bg-rose-400"></span>
+          </button>
+          <button type="button" data-layer-btn="skeleton" class="layer-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center justify-between bg-cyan-500/20 border border-cyan-400/50 text-white cursor-pointer">
+            <span id="ui-layer-skeleton">Skeleton</span>
+            <span class="w-2 h-2 rounded-full bg-amber-100"></span>
+          </button>
+          <button type="button" data-layer-btn="organs" class="layer-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center justify-between bg-cyan-500/20 border border-cyan-400/50 text-white cursor-pointer">
+            <span id="ui-layer-organs">Organs</span>
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 10 Body System Categories (Click to Isolate) -->
+      <div class="flex-1 flex flex-col">
+        <div class="flex items-center justify-between mb-2">
+          <span id="ui-systems-title" class="text-xs font-semibold uppercase tracking-wider text-sky-300">
+            Body Systems (Isolate)
+          </span>
+          <button id="btn-system-all" type="button" class="text-[11px] px-2 py-0.5 rounded-md bg-cyan-500/20 text-cyan-200 border border-cyan-400/40 hover:bg-cyan-500/30 cursor-pointer">
+            <span id="ui-all-systems">All Systems</span>
+          </button>
+        </div>
+        <div id="systems-list" class="flex flex-col gap-1.5"></div>
+      </div>
+    </aside>
+
+    <!-- CENTER COLUMN: 3D VIEWPORT (#canvas-wrap & #labels-layer) + VOICE NARRATOR BAR -->
+    <section id="center-col" class="lg:col-span-6 flex flex-col gap-3 order-1 lg:order-2">
+      <div id="viewer-card" class="glass-panel rounded-2xl overflow-hidden flex flex-col flex-1 min-h-[520px] sm:min-h-[600px]">
+        <!-- Camera & View Controls Toolbar -->
+        <div class="px-3 py-2 bg-slate-950/80 border-b border-sky-400/20 flex flex-wrap items-center justify-between gap-2 z-20">
+          <div class="flex flex-wrap items-center gap-1">
+            <button id="btn-view-front" type="button" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-100 border border-cyan-400/45 transition cursor-pointer">
+              <span id="ui-view-front">Front</span>
+            </button>
+            <button id="btn-view-back" type="button" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-900 hover:bg-sky-500/20 text-slate-200 border border-sky-400/25 transition cursor-pointer">
+              <span id="ui-view-back">Back</span>
+            </button>
+            <button id="btn-view-left" type="button" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-900 hover:bg-sky-500/20 text-slate-200 border border-sky-400/25 transition cursor-pointer">
+              <span id="ui-view-left">Left</span>
+            </button>
+            <button id="btn-view-right" type="button" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-900 hover:bg-sky-500/20 text-slate-200 border border-sky-400/25 transition cursor-pointer">
+              <span id="ui-view-right">Right</span>
+            </button>
+            <button id="btn-view-reset" type="button" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-900 hover:bg-sky-500/20 text-cyan-200 border border-sky-400/35 transition cursor-pointer">
+              ↺ <span id="ui-view-reset">Reset</span>
+            </button>
+          </div>
+
+          <div class="flex items-center gap-1.5">
+            <button id="btn-labels-toggle" type="button" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-100 border border-cyan-400/45 transition cursor-pointer">
+              🏷️ <span id="ui-labels-btn">Labels ON</span>
+            </button>
+            <button id="btn-focus-mode" type="button" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-900 hover:bg-sky-500/20 text-slate-200 border border-sky-400/30 transition cursor-pointer">
+              🧍 <span id="ui-focus-btn">Focus</span>
+            </button>
+            <button id="btn-fullscreen" type="button" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-900 hover:bg-sky-500/20 text-slate-200 border border-sky-400/30 transition cursor-pointer">
+              ⛶ <span id="ui-fullscreen-btn" class="hidden sm:inline">Fullscreen</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 3D Model Canvas & 2D Leader-Line Labels Layer -->
+        <div id="canvas-wrap">
+          <canvas id="anatomy-canvas"></canvas>
+          <svg id="leader-svg" aria-hidden="true"></svg>
+          <div id="labels-layer"></div>
+
+          <!-- Active Part Pill -->
+          <div class="absolute top-3 left-3 z-20 pointer-events-none flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-950/80 border border-cyan-400/40 backdrop-blur-md">
+            <span id="active-part-dot" class="w-2.5 h-2.5 rounded-full bg-cyan-400 shadow-[0_0_10px_#00e5ff]"></span>
+            <span id="active-part-pill-name" class="text-xs font-bold text-white">Heart</span>
+            <span id="active-part-pill-system" class="text-[11px] text-cyan-300 hidden sm:inline">• Circulatory System</span>
+          </div>
+
+          <!-- Gesture Hint -->
+          <div class="absolute bottom-3 left-1/2 -translate-x-1/2 z-20 pointer-events-none px-3 py-1 rounded-full bg-slate-950/75 border border-sky-400/25 text-[11px] text-sky-200/90 whitespace-nowrap max-w-[92%] truncate">
+            <span id="ui-drag-hint">Drag to rotate • Scroll/Pinch to zoom • Click any part</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- AI VOICE NARRATOR CONSOLE (NEPALI ne-NP & ENGLISH en-US) -->
+      <div id="voice-bar" class="glass-panel rounded-2xl p-3 sm:p-4 border border-cyan-400/35 flex flex-col gap-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span id="voice-status-dot" class="w-2.5 h-2.5 rounded-full bg-cyan-400"></span>
+            <span id="ui-voice-title" class="text-xs sm:text-sm font-bold text-cyan-200">
+              AI Voice Narrator
+            </span>
+            <span id="voice-locale-badge" class="text-[11px] font-mono px-2 py-0.5 rounded-md bg-slate-950/80 text-sky-300 border border-sky-400/30">
+              en-US
+            </span>
+          </div>
+
+          <!-- Voice ON/OFF + Playback Controls -->
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button id="btn-voice-toggle" type="button" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-500/20 text-emerald-200 border border-emerald-400/45 hover:bg-emerald-500/30 transition cursor-pointer">
+              🎙️ <span id="ui-voice-on">Voice ON</span>
+            </button>
+            <button id="btn-voice-speak" type="button" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-cyan-500/25 text-cyan-100 border border-cyan-400/50 hover:bg-cyan-500/35 transition cursor-pointer">
+              ▶ <span id="ui-voice-speak">Speak</span>
+            </button>
+            <button id="btn-voice-pause" type="button" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-900 text-amber-200 border border-amber-400/35 hover:bg-amber-500/20 transition cursor-pointer">
+              ⏸ <span id="ui-voice-pause">Pause</span>
+            </button>
+            <button id="btn-voice-resume" type="button" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-900 text-sky-200 border border-sky-400/35 hover:bg-sky-500/20 transition cursor-pointer">
+              ⏯ <span id="ui-voice-resume">Resume</span>
+            </button>
+            <button id="btn-voice-stop" type="button" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-900 text-rose-200 border border-rose-400/35 hover:bg-rose-500/20 transition cursor-pointer">
+              ⏹ <span id="ui-voice-stop">Stop</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Speed & Volume Sliders -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+          <div class="flex items-center justify-between gap-2 bg-slate-950/60 px-3 py-1.5 rounded-xl border border-sky-400/20">
+            <label for="voice-speed-range" id="ui-voice-speed" class="text-sky-200 font-medium whitespace-nowrap">Speed</label>
+            <input id="voice-speed-range" type="range" min="0.6" max="1.5" step="0.05" value="0.95" class="w-28 accent-cyan-400 cursor-pointer" />
+            <span id="voice-speed-val" class="font-mono text-cyan-300 w-10 text-right">0.95x</span>
+          </div>
+          <div class="flex items-center justify-between gap-2 bg-slate-950/60 px-3 py-1.5 rounded-xl border border-sky-400/20">
+            <label for="voice-volume-range" id="ui-voice-volume" class="text-sky-200 font-medium whitespace-nowrap">Volume</label>
+            <input id="voice-volume-range" type="range" min="0" max="1" step="0.05" value="1" class="w-28 accent-cyan-400 cursor-pointer" />
+            <span id="voice-volume-val" class="font-mono text-cyan-300 w-10 text-right">100%</span>
+          </div>
+        </div>
+
+        <p id="voice-live-caption" class="text-xs text-slate-300 bg-slate-950/55 rounded-xl px-3 py-2 border border-sky-400/15 leading-relaxed">
+          Click any body part on the 3D model to hear automatic voice narration.
+        </p>
+        <p id="voice-fallback-note" class="hidden text-[11px] text-amber-300/90"></p>
+      </div>
+    </section>
+
+    <!-- RIGHT COLUMN: ANATOMY INFO DRAWER, BEGINNER MODE & QUIZ MODE -->
+    <aside id="info-drawer" class="lg:col-span-3 glass-panel rounded-2xl p-3 sm:p-4 flex flex-col gap-3.5 max-h-[820px] overflow-y-auto order-3">
+      <!-- Beginner Mode Box -->
+      <div id="beginner-card" class="hidden rounded-xl p-3 bg-gradient-to-br from-emerald-500/15 to-cyan-500/10 border border-emerald-400/40">
+        <div class="flex items-center justify-between mb-1.5">
+          <span id="ui-beginner-title" class="text-xs font-bold text-emerald-300 uppercase tracking-wider">
+            Beginner Learning Guide
+          </span>
+          <button id="btn-beginner-next" type="button" class="text-[11px] px-2 py-0.5 rounded-md bg-emerald-500/25 text-emerald-100 border border-emerald-400/40 hover:bg-emerald-500/35 cursor-pointer">
+            <span id="ui-beginner-next">Next Part →</span>
+          </button>
+        </div>
+        <p id="beginner-tip-text" class="text-xs text-slate-200 leading-relaxed"></p>
+      </div>
+
+      <!-- Quiz Mode Box -->
+      <div id="quiz-card" class="hidden rounded-xl p-3.5 bg-gradient-to-br from-purple-500/15 to-indigo-500/15 border border-purple-400/45 flex flex-col gap-2.5">
+        <div class="flex items-center justify-between">
+          <span id="ui-quiz-title" class="text-xs font-bold text-purple-200 uppercase tracking-wider">
+            Anatomy Quiz
+          </span>
+          <span id="quiz-score-badge" class="text-xs font-mono font-bold px-2 py-0.5 rounded-md bg-purple-950/80 text-purple-200 border border-purple-400/35">
+            Score: 0
+          </span>
+        </div>
+        <p id="quiz-question-text" class="text-xs sm:text-sm font-semibold text-white leading-snug"></p>
+        <div id="quiz-options-box" class="flex flex-col gap-1.5"></div>
+        <div id="quiz-feedback-text" class="text-xs font-medium min-h-[18px] text-cyan-200"></div>
+        <div class="flex items-center justify-between gap-2 pt-1">
+          <button id="btn-quiz-speak" type="button" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-purple-500/25 text-purple-100 border border-purple-400/40 hover:bg-purple-500/35 cursor-pointer">
+            🔊 <span id="ui-quiz-speak">Speak Question</span>
+          </button>
+          <button id="btn-quiz-next" type="button" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-cyan-500/25 text-cyan-100 border border-cyan-400/45 hover:bg-cyan-500/35 cursor-pointer">
+            <span id="ui-quiz-next">Next Question →</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Selected Anatomical Structure Inspector -->
+      <div class="bg-slate-950/60 rounded-xl p-3.5 border border-sky-400/25 flex flex-col gap-2.5">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <span id="inspector-system-tag" class="inline-block text-[11px] font-semibold px-2 py-0.5 rounded-md bg-cyan-500/15 text-cyan-300 border border-cyan-400/35 mb-1">
+              Circulatory System
+            </span>
+            <h3 id="inspector-part-name" class="text-lg font-extrabold text-white neon-text">
+              Heart
+            </h3>
+          </div>
+          <button id="btn-inspector-replay" type="button" title="Replay Narration" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-cyan-500/20 hover:bg-cyan-500/35 text-cyan-100 border border-cyan-400/45 cursor-pointer">
+            🔊
+          </button>
+        </div>
+
+        <div>
+          <h4 id="ui-desc-heading" class="text-[11px] font-bold uppercase tracking-wider text-sky-300 mb-0.5">
+            Description
+          </h4>
+          <p id="inspector-description" class="text-xs text-slate-200 leading-relaxed"></p>
+        </div>
+
+        <div>
+          <h4 id="ui-func-heading" class="text-[11px] font-bold uppercase tracking-wider text-sky-300 mb-0.5">
+            Function &amp; Importance
+          </h4>
+          <p id="inspector-function" class="text-xs text-slate-200 leading-relaxed"></p>
+        </div>
+
+        <div class="rounded-lg p-2.5 bg-cyan-950/35 border border-cyan-400/25">
+          <h4 id="ui-fact-heading" class="text-[11px] font-bold uppercase tracking-wider text-cyan-300 mb-0.5">
+            Interesting Fact
+          </h4>
+          <p id="inspector-fact" class="text-xs text-cyan-100/95 leading-relaxed"></p>
+        </div>
+      </div>
+
+      <!-- All Body Parts Quick Selector -->
+      <div class="flex-1 flex flex-col">
+        <h4 id="ui-all-parts-heading" class="text-xs font-semibold uppercase tracking-wider text-sky-300 mb-2">
+          All Body Parts (39)
+        </h4>
+        <div id="all-parts-chips" class="flex flex-wrap gap-1.5 max-h-48 overflow-y-auto pr-1"></div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- 4. FOOTER -->
+  <footer class="glass-panel border-t border-sky-400/20 px-4 py-2.5 text-center text-xs text-sky-200/85">
+    <span>Built by Prashant ❤️</span>
+    <span class="mx-2 text-sky-500">&bull;</span>
+    <span id="ui-footer-sub">3D Human Anatomy Explorer</span>
+  </footer>
+
+  <script>
+    /* =========================================================================
+       1. BODY SYSTEMS (ALL 10 REQUIRED SYSTEMS)
+       ========================================================================= */
+    const BODY_SYSTEMS = [
+      { id: 'skeletal', en: 'Skeletal System', ne: 'कंकाल प्रणाली', color: '#f8fafc' },
+      { id: 'muscular', en: 'Muscular System', ne: 'मांसपेशी प्रणाली', color: '#fb7185' },
+      { id: 'nervous', en: 'Nervous System', ne: 'स्नायु प्रणाली', color: '#facc15' },
+      { id: 'circulatory', en: 'Circulatory System', ne: 'रक्त सञ्चार प्रणाली', color: '#ef4444' },
+      { id: 'respiratory', en: 'Respiratory System', ne: 'श्वासप्रश्वास प्रणाली', color: '#38bdf8' },
+      { id: 'digestive', en: 'Digestive System', ne: 'पाचन प्रणाली', color: '#fb923c' },
+      { id: 'urinary', en: 'Urinary System', ne: 'मूत्र प्रणाली', color: '#60a5fa' },
+      { id: 'reproductive', en: 'Reproductive System', ne: 'प्रजनन प्रणाली', color: '#e879f9' },
+      { id: 'endocrine', en: 'Endocrine System', ne: 'अन्तःस्रावी प्रणाली', color: '#c084fc' },
+      { id: 'integumentary', en: 'Integumentary System', ne: 'छाला तथा बाह्य आवरण प्रणाली', color: '#2dd4bf' }
+    ];
+
+    /* =========================================================================
+       2. ANATOMICAL PARTS DATASET (ALL 39 REQUESTED STRUCTURES)
+       ========================================================================= */
+    const ANATOMY_PARTS = [
+      {
+        id: 'head',
+        system: 'integumentary',
+        layer: 'skin',
+        pos: [0, 1.72, 0.04],
+        labelPos: [0.34, 1.78, 0.03],
+        color: 0xf4a261,
+        en: {
+          name: 'Head',
+          desc: 'The upper anatomical region housing the brain, sensory organs, skull, facial muscles, and protective skin.',
+          func: 'Coordinates sensory input, speech, facial expression, eating, and central nervous control.',
+          fact: 'The human head contains 22 bones (including cranial and facial bones) and over 40 muscles.',
+          voice: 'This is the head. Located at the top of the body, it houses the brain, eyes, ears, nose, mouth, and skull, serving as the command and sensory center of the human body.'
+        },
+        ne: {
+          name: 'टाउको (Head)',
+          desc: 'टाउको शरीरको माथिल्लो भाग हो जसमा मस्तिष्क, ज्ञानेन्द्रिय, खप्पर, अनुहारका मांसपेशी र छाला रहन्छन्।',
+          func: 'यसले दृष्टि, श्रवण, वाणी, भोजन र स्नायु प्रणालीको नियन्त्रणमा मुख्य भूमिका खेल्छ।',
+          fact: 'मानिसको टाउकोमा खप्पर र अनुहारका गरी २२ वटा हड्डी र ४० भन्दा बढी मांसपेशी हुन्छन्।',
+          voice: 'यो हाम्रो टाउको हो। टाउको शरीरको माथिल्लो भागमा रहन्छ र यसले मस्तिष्क, आँखा, कान, नाक र मुखलाई सुरक्षित राख्दै शरीरका महत्वपूर्ण कार्यहरू सञ्चालन गर्छ।'
+        }
+      },
+      {
+        id: 'brain',
+        system: 'nervous',
+        layer: 'organs',
+        pos: [0, 1.75, 0.01],
+        labelPos: [-0.36, 1.82, 0.01],
+        color: 0xf472b6,
+        en: {
+          name: 'Brain',
+          desc: 'A soft, wrinkled mass of neural tissue protected inside the cranial cavity of the skull.',
+          func: 'Controls thought, memory, emotion, movement, breathing, and vital organ coordination.',
+          fact: 'Although the brain makes up about 2% of body weight, it uses roughly 20% of the body’s oxygen and energy.',
+          voice: 'This is the brain. Positioned inside the skull, it controls memory, thought, movement, senses, and vital body functions essential for survival.'
+        },
+        ne: {
+          name: 'मस्तिष्क (Brain)',
+          desc: 'मस्तिष्क खप्परभित्र सुरक्षित रहने नरम र चाउरिएको स्नायु तन्तुको मुख्य अंग हो।',
+          func: 'यसले सोच्ने क्षमता, स्मरणशक्ति, भावना, शरीरको चाल र श्वासप्रश्वास तथा मुटुको धड्कनलाई नियन्त्रण गर्छ।',
+          fact: 'मस्तिष्कको तौल शरीरको करिब २ प्रतिशत मात्र भए पनि यसले शरीरको करिब २० प्रतिशत अक्सिजन र ऊर्जा खपत गर्छ।',
+          voice: 'यो हाम्रो मस्तिष्क हो। यो खप्परभित्र सुरक्षित रहन्छ र सोच्ने शक्ति, स्मरण, शरीरको चाल र सम्पूर्ण अंगहरूको तालमेल मिलाउन अत्यन्त महत्वपूर्ण छ।'
+        }
+      },
+      {
+        id: 'eyes',
+        system: 'nervous',
+        layer: 'organs',
+        pos: [0.036, 1.72, 0.11],
+        labelPos: [0.36, 1.66, 0.08],
+        color: 0x38bdf8,
+        en: {
+          name: 'Eyes',
+          desc: 'Paired spherical sensory organs set within the bony orbits of the skull.',
+          func: 'Focus light onto the retina and transmit visual signals through the optic nerve to the brain.',
+          fact: 'Eye muscles are among the fastest-reacting muscles in the human body.',
+          voice: 'These are the eyes. Located in the eye sockets of the face, they capture light and send visual signals to the brain so we can see colors, shapes, and motion.'
+        },
+        ne: {
+          name: 'आँखा (Eyes)',
+          desc: 'आँखा खप्परको कोटरभित्र रहेका दुई गोलाकार दृश्य ज्ञानेन्द्रिय हुन्।',
+          func: 'यिनले प्रकाशलाई रेटिनामा केन्द्रित गरी अप्टिक नर्भमार्फत मस्तिष्कमा दृश्य संकेत पठाउँछन् र देख्न मद्दत गर्छन्।',
+          fact: 'आँखाका मांसपेशीहरू शरीरका सबैभन्दा छिटो प्रतिक्रिया दिने मांसपेशीमध्ये पर्छन्।',
+          voice: 'यी हाम्रा आँखा हुन्। आँखाले प्रकाश ग्रहण गरी मस्तिष्कमा संकेत पठाउँछ, जसले गर्दा हामी वरिपरिको संसार र रंगहरू देख्न सक्छौं।'
+        }
+      },
+      {
+        id: 'ears',
+        system: 'nervous',
+        layer: 'organs',
+        pos: [0.105, 1.71, 0.01],
+        labelPos: [0.38, 1.56, 0.02],
+        color: 0xfbbf24,
+        en: {
+          name: 'Ears',
+          desc: 'Paired auditory and balance organs located on the left and right sides of the head.',
+          func: 'Collect sound waves for hearing and use semicircular canals to maintain equilibrium and balance.',
+          fact: 'The middle ear contains the three smallest bones in the human body: malleus, incus, and stapes.',
+          voice: 'These are the ears. Situated on both sides of the head, they enable hearing and help maintain balance and posture.'
+        },
+        ne: {
+          name: 'कान (Ears)',
+          desc: 'कान टाउकोको दायाँ र बायाँ भागमा रहेका श्रवण तथा सन्तुलन कायम गर्ने अंग हुन्।',
+          func: 'यिनले ध्वनि तरंग ग्रहण गरी सुन्न मद्दत गर्छन् र शरीरको सन्तुलन कायम राख्न महत्वपूर्ण भूमिका खेल्छन्।',
+          fact: 'मध्य कानमा शरीरका सबैभन्दा साना तीनवटा हड्डीहरू (मेलियस, इन्कस र स्टेप्स) हुन्छन्।',
+          voice: 'यी हाम्रा कान हुन्। कान टाउकोको दुवै छेउमा रहन्छन् र आवाज सुन्न तथा शरीरको सन्तुलन कायम राख्न मद्दत गर्छन्।'
+        }
+      },
+      {
+        id: 'nose',
+        system: 'respiratory',
+        layer: 'organs',
+        pos: [0, 1.69, 0.125],
+        labelPos: [-0.35, 1.67, 0.08],
+        color: 0x22d3ee,
+        en: {
+          name: 'Nose',
+          desc: 'The prominent central facial structure forming the upper entrance to the respiratory tract.',
+          func: 'Warms, moistens, and filters inhaled air while housing olfactory receptors for smell.',
+          fact: 'The human nose can distinguish thousands of distinct odors.',
+          voice: 'This is the nose. Located in the center of the face, it filters, warms, and humidifies air while providing the sense of smell.'
+        },
+        ne: {
+          name: 'नाक (Nose)',
+          desc: 'नाक अनुहारको बीचमा रहेको श्वासप्रश्वास प्रणालीको माथिल्लो मुख्य द्वार हो।',
+          func: 'यसले सास फेर्दा हावालाई सफा, न्यानो र ओसिलो बनाउँछ तथा गन्ध पहिचान गर्न मद्दत गर्छ।',
+          fact: 'मानिसको नाकले हजारौं प्रकारका फरक-फरक गन्ध छुट्याउन सक्छ।',
+          voice: 'यो हाम्रो नाक हो। नाकले श्वासको हावालाई छानेर सफा र न्यानो बनाउँछ र गन्ध थाहा पाउन सहयोग गर्छ।'
+        }
+      },
+      {
+        id: 'mouth',
+        system: 'digestive',
+        layer: 'organs',
+        pos: [0, 1.655, 0.115],
+        labelPos: [0.35, 1.44, 0.08],
+        color: 0xf43f5e,
+        en: {
+          name: 'Mouth',
+          desc: 'The oral cavity bounded by the lips, cheeks, palate, tongue, and teeth.',
+          func: 'Starts digestion by taking in food and air, chewing, mixing saliva, and assisting speech.',
+          fact: 'Salivary glands in the mouth produce roughly 1 to 1.5 liters of saliva each day.',
+          voice: 'This is the mouth. Located in the lower face, it is the starting point of digestion and plays a vital role in eating and speaking.'
+        },
+        ne: {
+          name: 'मुख (Mouth)',
+          desc: 'मुख ओठ, गाला, तालु, जिब्रो र दाँतले घेरिएको पाचन तथा वाणीको प्रारम्भिक भाग हो।',
+          func: 'यसले खाना र हावा लिने, चपाउने, र्‍याल मिसाउने र बोल्न मद्दत गर्ने महत्वपूर्ण काम गर्छ।',
+          fact: 'मुखका र्‍याल ग्रन्थीहरूले दैनिक करिब १ देखि १.५ लिटरसम्म र्‍याल उत्पादन गर्छन्।',
+          voice: 'यो हाम्रो मुख हो। मुख खाना चपाउने, र्‍याल मिसाएर पाचन सुरु गर्ने र स्पष्ट बोल्नका लागि अत्यन्त महत्वपूर्ण छ।'
+        }
+      },
+      {
+        id: 'tongue',
+        system: 'muscular',
+        layer: 'organs',
+        pos: [0, 1.65, 0.095],
+        labelPos: [-0.36, 1.53, 0.06],
+        color: 0xfb7185,
+        en: {
+          name: 'Tongue',
+          desc: 'A flexible muscular organ resting on the floor of the mouth and covered with papillae.',
+          func: 'Detects sweet, salty, sour, bitter, and umami tastes, moves food for chewing, and shapes speech.',
+          fact: 'The tongue is composed of eight intertwined muscle groups that give it high agility.',
+          voice: 'This is the tongue. Positioned inside the mouth, it is a strong muscular organ that tastes food, aids swallowing, and helps form speech sounds.'
+        },
+        ne: {
+          name: 'जिब्रो (Tongue)',
+          desc: 'जिब्रो मुखभित्र रहने लचिलो मांसपेशीय अंग हो जसको सतहमा स्वादका कणहरू हुन्छन्।',
+          func: 'यसले गुलियो, नुनिलो, अमिलो र तीतो स्वाद चिन्छ, खाना निल्न सघाउँछ र शब्द उच्चारण गर्न मद्दत गर्छ।',
+          fact: 'जिब्रो आठवटा आपसमा जोडिएका मांसपेशी समूहबाट बनेको हुन्छ।',
+          voice: 'यो हाम्रो जिब्रो हो। जिब्रोले खानाको स्वाद लिने, चपाएको खाना निल्न सघाउने र बोली स्पष्ट पार्ने महत्वपूर्ण काम गर्छ।'
+        }
+      },
+      {
+        id: 'teeth',
+        system: 'skeletal',
+        layer: 'skeleton',
+        pos: [0, 1.662, 0.118],
+        labelPos: [0.37, 1.33, 0.08],
+        color: 0xfef9c3,
+        en: {
+          name: 'Teeth',
+          desc: 'Hard calcified structures anchored in the upper and lower jawbones.',
+          func: 'Cut, tear, and grind food into smaller pieces to support swallowing and digestion.',
+          fact: 'Tooth enamel is the hardest mineralized tissue in the human body.',
+          voice: 'These are the teeth. Set along the upper and lower jaws, they break food down mechanically and support clear speech.'
+        },
+        ne: {
+          name: 'दाँत (Teeth)',
+          desc: 'दाँत माथिल्लो र तल्लो बंगाराको हड्डीमा दृढ रूपमा गाडिएका कडा संरचना हुन्।',
+          func: 'यिनले खानालाई काट्ने, च्यात्ने र पिस्ने काम गर्छन्, जसले पाचन प्रक्रियालाई सजिलो बनाउँछ।',
+          fact: 'दाँतको बाहिरी तह (इनामेल) मानव शरीरको सबैभन्दा कडा तन्तु हो।',
+          voice: 'यी हाम्रा दाँत हुन्। दाँतले खानालाई सानो बनाई चपाउन र पाचन सुरु गर्न महत्वपूर्ण भूमिका खेल्छन्।'
+        }
+      },
+      {
+        id: 'skull',
+        system: 'skeletal',
+        layer: 'skeleton',
+        pos: [0, 1.73, 0.01],
+        labelPos: [-0.38, 1.92, 0.0],
+        color: 0xf1f5f9,
+        en: {
+          name: 'Skull',
+          desc: 'The bony framework of the head composed of the cranium and facial bones.',
+          func: 'Shields the brain, eyes, and inner ears while anchoring facial and chewing muscles.',
+          fact: 'Babies are born with soft spots called fontanelles that allow the skull to grow and adapt.',
+          voice: 'This is the skull. Forming the bony structure of the head, it protects the brain and supports facial features and the jaws.'
+        },
+        ne: {
+          name: 'खप्पर (Skull)',
+          desc: 'खप्पर टाउकोको कडा हड्डीको संरचना हो जसमा मस्तिष्कको खोल र अनुहारका हड्डी पर्छन्।',
+          func: 'यसले मस्तिष्क, आँखा र भित्री कानलाई बाहिरी चोटपटकबाट जोगाउँछ र बंगारालाई आड दिन्छ।',
+          fact: 'जन्मिँदा शिशुको खप्परमा नरम भाग हुन्छन् जसले मस्तिष्कको विकाससँगै आकार लिन मद्दत गर्छन्।',
+          voice: 'यो हाम्रो खप्पर हो। खप्परले मस्तिष्कलाई सुरक्षित राख्छ र टाउको तथा अनुहारको संरचनालाई बलियो बनाउँछ।'
+        }
+      },
+      {
+        id: 'neck',
+        system: 'muscular',
+        layer: 'muscles',
+        pos: [0, 1.54, 0.0],
+        labelPos: [-0.36, 1.41, 0.0],
+        color: 0xe11d48,
+        en: {
+          name: 'Neck',
+          desc: 'The flexible cervical region connecting the head to the torso.',
+          func: 'Supports the weight of the head, allows turning and tilting, and carries airways, nerves, and blood vessels.',
+          fact: 'The neck contains seven cervical vertebrae—the same number found in almost all mammals.',
+          voice: 'This is the neck. Located between the head and chest, it supports head movement and protects vital pathways for air, blood, and nerves.'
+        },
+        ne: {
+          name: 'घाँटी (Neck)',
+          desc: 'घाँटी टाउको र छातीलाई जोड्ने लचिलो भाग हो।',
+          func: 'यसले टाउकोको भार थाम्छ, टाउको घुमाउन मद्दत गर्छ र श्वासनली, रक्तनली तथा स्नायुहरूलाई मार्ग दिन्छ।',
+          fact: 'घाँटीको मेरुदण्डमा सातवटा सर्वाइकल हड्डी हुन्छन्।',
+          voice: 'यो हाम्रो घाँटी हो। घाँटीले टाउकोलाई अड्याउँछ, घुमाउन मद्दत गर्छ र हावा, रगत तथा स्नायुको मार्ग सुरक्षित राख्छ।'
+        }
+      },
+      {
+        id: 'thyroid',
+        system: 'endocrine',
+        layer: 'organs',
+        pos: [0, 1.50, 0.055],
+        labelPos: [0.36, 1.22, 0.04],
+        color: 0xc084fc,
+        en: {
+          name: 'Thyroid',
+          desc: 'A butterfly-shaped endocrine gland located in the front of the neck just below the voice box.',
+          func: 'Produces thyroid hormones that regulate metabolic rate, body temperature, heart rate, and growth.',
+          fact: 'Iodine is an essential mineral required by the thyroid gland to make its hormones.',
+          voice: 'This is the thyroid gland. Located in the front of the neck, it releases hormones that control how fast your body uses energy and grows.'
+        },
+        ne: {
+          name: 'थाइरोइड ग्रन्थी (Thyroid)',
+          desc: 'थाइरोइड घाँटीको अघिल्लो भागमा पुतली आकारको अन्तःस्रावी ग्रन्थी हो।',
+          func: 'यसले मेटाबोलिज्म, शरीरको तापक्रम, मुटुको गति र शारीरिक वृद्धिलाई सन्तुलनमा राख्ने हर्मोन बनाउँछ।',
+          fact: 'थाइरोइड हर्मोन बन्नका लागि आयोडिन अत्यन्त आवश्यक तत्व हो।',
+          voice: 'यो हाम्रो थाइरोइड ग्रन्थी हो। यो घाँटीको अगाडि रहन्छ र शरीरको ऊर्जा खपत, तापक्रम तथा वृद्धिलाई नियन्त्रण गर्ने हर्मोन उत्पादन गर्छ।'
+        }
+      },
+      {
+        id: 'shoulder',
+        system: 'muscular',
+        layer: 'muscles',
+        pos: [0.22, 1.42, 0.0],
+        labelPos: [0.42, 1.11, 0.0],
+        color: 0xf43f5e,
+        en: {
+          name: 'Shoulder',
+          desc: 'The highly mobile ball-and-socket joint area where the upper arm meets the torso.',
+          func: 'Allows lifting, rotating, reaching, and swinging the arm across a wide range of angles.',
+          fact: 'The shoulder joint has the greatest range of motion of any joint in the human body.',
+          voice: 'This is the shoulder. Forming the joint between the arm and upper trunk, it gives the arm wide movement in almost every direction.'
+        },
+        ne: {
+          name: 'काँध (Shoulder)',
+          desc: 'काँध हात र शरीरको माथिल्लो भाग जोडिने अत्यन्त लचिलो जोर्नी क्षेत्र हो।',
+          func: 'यसले हातलाई माथि उठाउन, घुमाउन र विभिन्न दिशामा चलाउन सजिलो बनाउँछ।',
+          fact: 'काँधको जोर्नी शरीरका सबै जोर्नीहरूमध्ये सबैभन्दा धेरै दिशामा घुम्न सक्ने जोर्नी हो।',
+          voice: 'यो हाम्रो काँध हो। काँधले हातलाई विभिन्न दिशामा चलाउन र घुमाउन महत्वपूर्ण भूमिका खेल्छ।'
+        }
+      },
+      {
+        id: 'collarbone',
+        system: 'skeletal',
+        layer: 'skeleton',
+        pos: [0.11, 1.44, 0.075],
+        labelPos: [-0.38, 1.30, 0.05],
+        color: 0xf8fafc,
+        en: {
+          name: 'Collarbone',
+          desc: 'The slender S-shaped bone (clavicle) running horizontally across the upper chest to the shoulder.',
+          func: 'Acts as a strut holding the shoulder out from the ribcage and protecting underlying vessels and nerves.',
+          fact: 'The collarbone is one of the most commonly fractured bones in the body.',
+          voice: 'This is the collarbone, or clavicle. Stretching across the upper chest to the shoulder, it braces the arm and protects vital blood vessels.'
+        },
+        ne: {
+          name: 'हँसुली हड्डी (Collarbone)',
+          desc: 'हँसुली हड्डी (क्लाभिकल) छातीको माथिल्लो भागदेखि काँधसम्म तेर्सो रूपमा फैलिएको पातलो हड्डी हो।',
+          func: 'यसले काँधलाई सही स्थानमा राख्छ र मुनिका रक्तनली तथा स्नायुहरूलाई सुरक्षा दिन्छ।',
+          fact: 'हँसुली हड्डी शरीरमा सजिलै भाँचिन सक्ने हड्डीहरूमध्ये एक मानिन्छ।',
+          voice: 'यो हाम्रो हँसुली हड्डी हो। यो छातीको माथि र काँधको बीचमा रहन्छ र काँध तथा भित्री नलीहरूलाई सहारा दिन्छ।'
+        }
+      },
+      {
+        id: 'chest',
+        system: 'muscular',
+        layer: 'muscles',
+        pos: [0, 1.31, 0.085],
+        labelPos: [0.42, 0.99, 0.05],
+        color: 0xe11d48,
+        en: {
+          name: 'Chest',
+          desc: 'The upper anterior torso region (thorax) layered with pectoral muscles, ribs, heart, and lungs.',
+          func: 'Protects vital thoracic organs and expands during breathing to draw air into the lungs.',
+          fact: 'Pectoral muscles help pull the arms forward, inward, and across the chest.',
+          voice: 'This is the chest. Located on the front of the upper body, it houses the heart and lungs and supports breathing and arm movement.'
+        },
+        ne: {
+          name: 'छाती (Chest)',
+          desc: 'छाती शरीरको माथिल्लो अघिल्लो भाग हो जसमा छातीका मांसपेशी, करङ, मुटु र फोक्सो रहन्छन्।',
+          func: 'यसले मुटु र फोक्सोलाई सुरक्षित राख्छ र श्वास फेर्दा फैलिन मद्दत गर्छ।',
+          fact: 'छातीका मांसपेशीहरूले हातलाई अगाडि र भित्रीतर्फ तान्न मद्दत गर्छन्।',
+          voice: 'यो हाम्रो छाती हो। छातीले मुटु र फोक्सोलाई सुरक्षा दिन्छ र श्वासप्रश्वास प्रक्रियामा सघाउँछ।'
+        }
+      },
+      {
+        id: 'heart',
+        system: 'circulatory',
+        layer: 'organs',
+        pos: [0.025, 1.31, 0.055],
+        labelPos: [-0.40, 1.18, 0.04],
+        color: 0xef4444,
+        en: {
+          name: 'Heart',
+          desc: 'A hollow muscular organ slightly left of center in the chest with four chambers (two atria and two ventricles).',
+          func: 'Pumps oxygen-rich blood through arteries to the body and oxygen-poor blood through lungs for gas exchange.',
+          fact: 'The heart beats roughly 100,000 times per day, pumping about 5 liters of blood per minute at rest.',
+          voice: 'This is the heart. It pumps blood throughout your body and supplies oxygen and nutrients to your tissues.'
+        },
+        ne: {
+          name: 'मुटु (Heart)',
+          desc: 'मुटु छातीको बीच भागभन्दा थोरै बायाँतिर रहने चार कोठा (दुई एट्रिया र दुई भेन्ट्रिकल) भएको मांसपेशीय अंग हो।',
+          func: 'यसले शरीरभरि रगत पम्प गर्छ र शरीरका सबै अंगहरूमा अक्सिजन तथा पोषक तत्व पुर्‍याउन मद्दत गर्छ।',
+          fact: 'मुटु सामान्यतया दिनमा करिब १ लाख पटक धड्किन्छ र आराम गर्दा प्रति मिनेट करिब ५ लिटर रगत पम्प गर्छ।',
+          voice: 'यो हाम्रो मुटु हो। मुटुले शरीरभरि रगत पम्प गर्छ र शरीरका सबै अंगहरूमा अक्सिजन तथा पोषक तत्व पुर्‍याउन मद्दत गर्छ।'
+        }
+      },
+      {
+        id: 'lungs',
+        system: 'respiratory',
+        layer: 'organs',
+        pos: [-0.075, 1.32, 0.04],
+        labelPos: [-0.42, 1.06, 0.03],
+        color: 0x38bdf8,
+        en: {
+          name: 'Lungs',
+          desc: 'Pair of spongy, elastic respiratory organs occupying most of the chest cavity around the heart.',
+          func: 'Bring oxygen from inhaled air into the bloodstream and expel carbon dioxide when you exhale.',
+          fact: 'Inside the lungs are hundreds of millions of tiny air sacs called alveoli that provide a huge surface area for gas exchange.',
+          voice: 'These are the lungs. Located inside the chest, they take in oxygen from the air we breathe and remove carbon dioxide from the blood.'
+        },
+        ne: {
+          name: 'फोक्सो (Lungs)',
+          desc: 'फोक्सो छातीभित्र मुटुको दुवै छेउमा रहेका नरम र लचिला श्वासप्रश्वास अंग हुन्।',
+          func: 'यिनले सास फेर्दा लिइएको हावाबाट अक्सिजन रगतमा मिसाउँछन् र कार्बनडाइअक्साइड बाहिर निकाल्छन्।',
+          fact: 'फोक्सोभित्र करोडौं साना हावाका थैलीहरू (एल्भिओली) हुन्छन् जहाँ अक्सिजन र कार्बनडाइअक्साइड आदानप्रदान हुन्छ।',
+          voice: 'यी हाम्रा फोक्सो हुन्। फोक्सोले श्वासबाट अक्सिजन लिन्छ र शरीरको कार्बनडाइअक्साइड बाहिर निकालेर हामीलाई जीवित राख्न मद्दत गर्छ।'
+        }
+      },
+      {
+        id: 'ribs',
+        system: 'skeletal',
+        layer: 'skeleton',
+        pos: [0, 1.31, 0.068],
+        labelPos: [0.43, 0.87, 0.04],
+        color: 0xe2e8f0,
+        en: {
+          name: 'Ribs',
+          desc: 'Twelve pairs of curved bones forming the ribcage around the chest cavity.',
+          func: 'Protect the heart, lungs, and major vessels while moving with breathing muscles.',
+          fact: 'The upper seven pairs attach directly to the sternum, while the bottom two pairs are known as floating ribs.',
+          voice: 'These are the ribs. Forming a protective cage in the chest, they guard the heart and lungs while allowing the chest to expand during breathing.'
+        },
+        ne: {
+          name: 'करङहरू (Ribs)',
+          desc: 'करङ छातीको भागलाई घेरेर रहने १२ जोडी बाङ्गा हड्डीहरूको पिँजडा हो।',
+          func: 'यिनले मुटु, फोक्सो र ठूला रक्तनलीलाई सुरक्षा दिन्छन् तथा श्वासप्रश्वासमा सघाउँछन्।',
+          fact: 'मानिसमा सामान्यतया १२ जोडी करङ हुन्छन् र तल्लो दुई जोडीलाई फ्लोटिङ रिब्स भनिन्छ।',
+          voice: 'यी हाम्रा करङहरू हुन्। करङले मुटु र फोक्सोलाई सुरक्षित राख्छ र श्वास फेर्दा छातीलाई फैलिन मद्दत गर्छ।'
+        }
+      },
+      {
+        id: 'liver',
+        system: 'digestive',
+        layer: 'organs',
+        pos: [-0.075, 1.15, 0.05],
+        labelPos: [-0.43, 0.94, 0.03],
+        color: 0xb45309,
+        en: {
+          name: 'Liver',
+          desc: 'A large reddish-brown organ situated mainly in the upper right side of the abdomen below the diaphragm.',
+          func: 'Produces bile to digest fats, filters toxins from blood, stores glycogen, and regulates metabolism.',
+          fact: 'The liver is the largest internal organ and has a remarkable ability to regenerate healthy tissue.',
+          voice: 'This is the liver. Located in the upper right abdomen, it detoxifies blood, produces bile for digestion, and stores vital energy.'
+        },
+        ne: {
+          name: 'कलेजो (Liver)',
+          desc: 'कलेजो पेटको माथिल्लो दायाँ भागमा डायाफ्राममुनि रहने रातो-खैरो रंगको ठूलो अंग हो।',
+          func: 'यसले पित्त रस बनाउँछ, रगतमा भएका विषाक्त पदार्थ छान्छ र ग्लुकोज तथा पोषक तत्व भण्डारण गर्छ।',
+          fact: 'कलेजो शरीरको सबैभन्दा ठूलो भित्री अंग हो र यसमा आफैं पुनः निर्माण हुने अद्भुत क्षमता हुन्छ।',
+          voice: 'यो हाम्रो कलेजो हो। कलेजोले रगत सफा राख्छ, बोसो पचाउन पित्त बनाउँछ र शरीरको ऊर्जा सन्तुलनमा राख्छ।'
+        }
+      },
+      {
+        id: 'stomach',
+        system: 'digestive',
+        layer: 'organs',
+        pos: [0.065, 1.13, 0.05],
+        labelPos: [0.43, 0.75, 0.03],
+        color: 0xf97316,
+        en: {
+          name: 'Stomach',
+          desc: 'A J-shaped muscular sac in the upper abdomen between the esophagus and small intestine.',
+          func: 'Churns food and mixes it with gastric acid and digestive enzymes to break down proteins.',
+          fact: 'The stomach lining secretes a protective mucus layer so strong stomach acid does not digest its own wall.',
+          voice: 'This is the stomach. Located in the upper abdomen, it mixes food with acids and enzymes to break it down into a semi-liquid mixture.'
+        },
+        ne: {
+          name: 'पेट / आमाशय (Stomach)',
+          desc: 'आमाशय पेटको माथिल्लो भागमा अन्ननली र सानो आन्द्राको बीचमा रहने थैलीजस्तो मांसपेशीय अंग हो।',
+          func: 'यसले खानालाई अम्ल र पाचन रससँग मिसाई ससाना कणमा टुक्र्याएर पाचन अघि बढाउँछ।',
+          fact: 'आमाशयको भित्री तहमा बाक्लो म्यूकस हुन्छ जसले एसिडबाट आमाशयलाई आफैं पच्नबाट जोगाउँछ।',
+          voice: 'यो हाम्रो आमाशय हो। यसले खानालाई पाचन रससँग मिसाएर पचाउन सजिलो बनाउँछ र शरीरलाई पोषण लिन तयार गर्छ।'
+        }
+      },
+      {
+        id: 'pancreas',
+        system: 'endocrine',
+        layer: 'organs',
+        pos: [0.02, 1.10, 0.03],
+        labelPos: [-0.44, 0.82, 0.02],
+        color: 0xfacc15,
+        en: {
+          name: 'Pancreas',
+          desc: 'An elongated gland tucked behind the stomach in the upper abdomen.',
+          func: 'Secretes digestive enzymes into the small intestine and releases insulin and glucagon to control blood sugar.',
+          fact: 'The pancreas has both exocrine (digestive) and endocrine (hormone) functions.',
+          voice: 'This is the pancreas. Tucked behind the stomach, it helps digest food and produces insulin to keep blood sugar levels balanced.'
+        },
+        ne: {
+          name: 'अग्न्याशय (Pancreas)',
+          desc: 'अग्न्याशय पेटको पछाडिपट्टि रहने लामो ग्रन्थी हो।',
+          func: 'यसले खाना पचाउने इन्जाइम बनाउँछ र रगतमा चिनीको मात्रा सन्तुलन राख्न इन्सुलिन हर्मोन निकाल्छ।',
+          fact: 'अग्न्याशयले पाचन रस र हर्मोन दुवै उत्पादन गर्ने महत्वपूर्ण दोहोरो भूमिका खेल्छ।',
+          voice: 'यो हाम्रो अग्न्याशय हो। यसले खाना पचाउन सघाउँछ र रगतमा ग्लुकोजको मात्रा सन्तुलित राख्न इन्सुलिन दिन्छ।'
+        }
+      },
+      {
+        id: 'spleen',
+        system: 'circulatory',
+        layer: 'organs',
+        pos: [0.12, 1.14, 0.01],
+        labelPos: [0.43, 0.63, 0.01],
+        color: 0x9333ea,
+        en: {
+          name: 'Spleen',
+          desc: 'A fist-sized lymphoid organ situated under the left ribcage near the stomach.',
+          func: 'Filters old or damaged red blood cells, stores platelets and white blood cells, and supports immunity.',
+          fact: 'Although the spleen supports immune defense, other organs like the liver and lymph nodes can compensate if it is removed.',
+          voice: 'This is the spleen. Located under the left ribs, it filters blood, recycles old red blood cells, and helps fight infections.'
+        },
+        ne: {
+          name: 'फियो (Spleen)',
+          desc: 'फियो पेटको बायाँ माथिल्लो भागमा करङमुनि रहने मुट्ठी आकारको अंग हो।',
+          func: 'यसले पुराना वा बिग्रिएका राता रक्तकोष छान्छ र रोग प्रतिरोधात्मक क्षमतामा मद्दत गर्छ।',
+          fact: 'फियोले सेता रक्तकोष र प्लेटलेट्स भण्डारण गरेर शरीरलाई संक्रमणबाट जोगाउन सघाउँछ।',
+          voice: 'यो हाम्रो फियो हो। यो बायाँ करङमुनि रहन्छ र रगत छान्ने तथा रोग प्रतिरोध गर्न सहयोग गर्छ।'
+        }
+      },
+      {
+        id: 'kidneys',
+        system: 'urinary',
+        layer: 'organs',
+        pos: [0.068, 1.03, -0.02],
+        labelPos: [-0.44, 0.70, -0.01],
+        color: 0x7c2d12,
+        en: {
+          name: 'Kidneys',
+          desc: 'Two bean-shaped organs located on either side of the upper lumbar spine toward the back of the abdomen.',
+          func: 'Filter waste and excess water from blood to form urine, balance electrolytes, and help regulate blood pressure.',
+          fact: 'Each kidney contains about one million microscopic filtering units called nephrons.',
+          voice: 'These are the kidneys. Positioned on either side of the lower back, they filter waste from the blood, balance fluids, and produce urine.'
+        },
+        ne: {
+          name: 'मृगौला (Kidneys)',
+          desc: 'मृगौला ढाडको तल्लो भागमा मेरुदण्डको दुवैतिर रहने सिमीको दाना आकारका दुई अंग हुन्।',
+          func: 'यिनले रगतमा भएका फोहोर पदार्थ र अतिरिक्त पानी छानेर पिसाब बनाउँछन् र शरीरको तरल सन्तुलन कायम राख्छन्।',
+          fact: 'प्रत्येक मृगौलामा करिब दस लाख साना छान्ने एकाइहरू (नेफ्रोन) हुन्छन्।',
+          voice: 'यी हाम्रा मृगौला हुन्। मृगौलाले रगत शुद्ध पार्न छान्ने काम गर्छ, पानी र खनिज सन्तुलन मिलाउँछ र पिसाब बनाउँछ।'
+        }
+      },
+      {
+        id: 'intestines',
+        system: 'digestive',
+        layer: 'organs',
+        pos: [0, 0.96, 0.05],
+        labelPos: [0.43, 0.50, 0.03],
+        color: 0xd97706,
+        en: {
+          name: 'Intestines',
+          desc: 'The long coiled small intestine and wider large intestine occupying the central and lower abdomen.',
+          func: 'Absorb nutrients, vitamins, and water into the bloodstream and form solid waste for elimination.',
+          fact: 'If stretched out, the adult small intestine is roughly 6 meters (20 feet) long.',
+          voice: 'These are the intestines. Coiled inside the abdomen, they absorb nutrients and water from digested food and prepare waste for removal.'
+        },
+        ne: {
+          name: 'आन्द्राहरू (Intestines)',
+          desc: 'आन्द्रा पेटको बीच र तल्लो भागमा बेरिएर रहने सानो र ठूलो आन्द्राको लामो नली हो।',
+          func: 'यिनले पचेको खानाबाट पोषक तत्व, भिटामिन र पानी सोस्छन् र नपचेको फोहोर बाहिर निकाल्न तयार पार्छन्।',
+          fact: 'वयस्क मानिसको सानो आन्द्रा सीधा पारेर नाप्दा करिब ६ मिटर (२० फिट) लामो हुन्छ।',
+          voice: 'यी हाम्रा आन्द्रा हुन्। आन्द्राले खानाका पोषक तत्व र पानी सोस्छ र शरीरलाई आवश्यक शक्ति दिन्छ।'
+        }
+      },
+      {
+        id: 'appendix',
+        system: 'digestive',
+        layer: 'organs',
+        pos: [-0.085, 0.90, 0.055],
+        labelPos: [-0.44, 0.57, 0.03],
+        color: 0xeab308,
+        en: {
+          name: 'Appendix',
+          desc: 'A narrow, finger-like pouch attached to the start of the large intestine in the lower right abdomen.',
+          func: 'Stores beneficial gut bacteria and plays a minor supporting role in mucosal immunity.',
+          fact: 'Inflammation of this small structure is called appendicitis.',
+          voice: 'This is the appendix. Located in the lower right abdomen near the large intestine, it holds beneficial microbes and supports immune health.'
+        },
+        ne: {
+          name: 'एपेन्डिक्स (Appendix)',
+          desc: 'एपेन्डिक्स पेटको तल्लो दायाँ भागमा ठूलो आन्द्राको सुरुवातमा जोडिएको सानो औंलाजस्तो थैली हो।',
+          func: 'यसले फाइदाजनक ब्याक्टेरिया जोगाउन र आन्द्राको प्रतिरक्षा प्रणालीमा सानो सहयोग पुर्‍याउन सक्छ।',
+          fact: 'एपेन्डिक्समा संक्रमण वा सुजन भएमा त्यसलाई एपेन्डिसाइटिस भनिन्छ।',
+          voice: 'यो हाम्रो एपेन्डिक्स हो। यो पेटको तल्लो दायाँ भागमा रहन्छ र फाइदाजनक जीवाणु तथा प्रतिरक्षामा सहयोग गर्छ।'
+        }
+      },
+      {
+        id: 'bladder',
+        system: 'urinary',
+        layer: 'organs',
+        pos: [0, 0.85, 0.055],
+        labelPos: [0.42, 0.37, 0.03],
+        color: 0x3b82f6,
+        en: {
+          name: 'Bladder',
+          desc: 'A hollow, muscular, balloon-like organ in the lower pelvis that holds urine.',
+          func: 'Stores urine produced by the kidneys and contracts to release it when full.',
+          fact: 'An adult urinary bladder typically holds about 300 to 500 milliliters of urine comfortably.',
+          voice: 'This is the bladder. Located in the lower pelvis, it collects and stores urine from the kidneys until it is released from the body.'
+        },
+        ne: {
+          name: 'मूत्राशय (Bladder)',
+          desc: 'मूत्राशय तल्लो पेट (पेल्भिस) मा रहने बेलुनजस्तो लचिलो मांसपेशीय थैली हो।',
+          func: 'यसले मृगौलाले छानेको पिसाब जम्मा गर्छ र भरिएपछि बाहिर निकाल्न संकुचित हुन्छ।',
+          fact: 'वयस्कको मूत्राशयले सामान्यतया ३०० देखि ५०० मिलिलिटरसम्म पिसाब सहजै अड्याउन सक्छ।',
+          voice: 'यो हाम्रो मूत्राशय हो। मूत्राशयले मृगौलाबाट आएको पिसाब भण्डारण गर्छ र समयमा बाहिर निकाल्न मद्दत गर्छ।'
+        }
+      },
+      {
+        id: 'spine',
+        system: 'skeletal',
+        layer: 'skeleton',
+        pos: [0, 1.22, -0.055],
+        labelPos: [-0.43, 1.31, -0.03],
+        color: 0xfef3c7,
+        en: {
+          name: 'Spine',
+          desc: 'The flexible column of stacked vertebrae extending from the base of the skull to the pelvis.',
+          func: 'Supports upright posture, allows bending and twisting, and encloses the delicate spinal cord.',
+          fact: 'The adult spine typically has 24 movable vertebrae plus the fused sacrum and coccyx.',
+          voice: 'This is the spine, or vertebral column. Running down the back, it supports your body weight and protects the spinal cord.'
+        },
+        ne: {
+          name: 'मेरुदण्ड (Spine)',
+          desc: 'मेरुदण्ड खप्परको फेददेखि कम्मर (पेल्भिस) सम्म फैलिएको हड्डीहरूको लचिलो स्तम्भ हो।',
+          func: 'यसले शरीरलाई सीधा उभिन र झुक्न मद्दत गर्छ तथा भित्र रहने स्पाइनल कर्ड (सुपुम्ना) लाई जोगाउँछ।',
+          fact: 'वयस्कको मेरुदण्डमा २४ वटा चलायमान कशेरुका (भर्टिब्रा) तथा स्याक्रम र कक्सिक्स हड्डी हुन्छन्।',
+          voice: 'यो हाम्रो मेरुदण्ड हो। मेरुदण्डले शरीरको वजन थाम्छ, लचिलोपन दिन्छ र भित्री स्नायुमार्गलाई सुरक्षित राख्छ।'
+        }
+      },
+      {
+        id: 'pelvis',
+        system: 'skeletal',
+        layer: 'skeleton',
+        pos: [0, 0.89, 0.0],
+        labelPos: [-0.43, 0.43, 0.0],
+        color: 0xe2e8f0,
+        en: {
+          name: 'Pelvis',
+          desc: 'The basin-shaped bony ring at the base of the spine linking the trunk to the lower limbs.',
+          func: 'Bears upper body weight, transmits force to the legs, and protects pelvic and lower abdominal organs.',
+          fact: 'The female pelvis is generally wider and shallower than the male pelvis to accommodate childbirth.',
+          voice: 'This is the pelvis. Forming a strong bony basin at the base of the spine, it supports upper body weight and connects to the legs.'
+        },
+        ne: {
+          name: 'कम्मरको हड्डी / पेल्भिस (Pelvis)',
+          desc: 'पेल्भिस मेरुदण्डको तल्लो भागमा रहने कचौराजस्तो बलियो हड्डीको घेरा हो जसले शरीरलाई खुट्टासँग जोड्छ।',
+          func: 'यसले माथिल्लो शरीरको भार खुट्टामा सार्छ र तल्लो पेटका अंगहरूलाई सुरक्षा दिन्छ।',
+          fact: 'महिलाको पेल्भिस पुरुषको तुलनामा अलि चौडा हुन्छ।',
+          voice: 'यो हाम्रो पेल्भिस हो। पेल्भिसले शरीरको भार थाम्छ, खुट्टासँग जोड्ने आधार दिन्छ र भित्री अंगहरूलाई जोगाउँछ।'
+        }
+      },
+      {
+        id: 'arms',
+        system: 'muscular',
+        layer: 'muscles',
+        pos: [0.25, 1.24, 0.0],
+        labelPos: [0.45, 1.24, 0.0],
+        color: 0xf43f5e,
+        en: {
+          name: 'Arms',
+          desc: 'The upper limbs extending from the shoulders to the wrists, containing the humerus bone and bicep/tricep muscles.',
+          func: 'Enable lifting, pushing, pulling, carrying, and positioning the hands in space.',
+          fact: 'Biceps flex the elbow while triceps extend the elbow in a coordinated pair.',
+          voice: 'These are the arms. Extending from the shoulders, they power lifting, reaching, and bringing your hands where they are needed.'
+        },
+        ne: {
+          name: 'हात / पाखुरा (Arms)',
+          desc: 'हात काँधदेखि नाडीसम्म फैलिएको माथिल्लो अंग हो जसमा ह्युमरस हड्डी र बाइसेप्स तथा ट्राइसेप्स मांसपेशी हुन्छन्।',
+          func: 'यिनले सामान उठाउन, तान्न, धकेल्न र हातलाई सही स्थानमा पुर्‍याउन मद्दत गर्छन्।',
+          fact: 'बाइसेप्स र ट्राइसेप्स मांसपेशीहरूले कुहिना खुम्च्याउने र सीधा पार्ने काम सन्तुलित रूपमा गर्छन्।',
+          voice: 'यी हाम्रा हात हुन्। हातले वस्तु उठाउने, समात्ने र दैनिक कामकाज गर्न मुख्य भूमिका खेल्छन्।'
+        }
+      },
+      {
+        id: 'elbows',
+        system: 'skeletal',
+        layer: 'skeleton',
+        pos: [0.27, 1.13, 0.0],
+        labelPos: [0.46, 1.12, 0.0],
+        color: 0xf1f5f9,
+        en: {
+          name: 'Elbows',
+          desc: 'The hinge-like joints connecting the upper arm bone (humerus) with the forearm bones (radius and ulna).',
+          func: 'Allow bending and straightening of the arm and rotation of the forearm.',
+          fact: 'The bony point at the tip of the elbow is called the olecranon.',
+          voice: 'These are the elbows. Located midway down each arm, they act as hinges that let you bend and straighten your arms.'
+        },
+        ne: {
+          name: 'कुहिना (Elbows)',
+          desc: 'कुहिना माथिल्लो पाखुरा र तल्लो हात (फोरआर्म) को हड्डी जोडिने कब्जाजस्तो जोर्नी हो।',
+          func: 'यसले हातलाई खुम्च्याउन, तन्काउन र नाडी घुमाउन सजिलो बनाउँछ।',
+          fact: 'कुहिनाको पछिल्लो तिखो हड्डीको भागलाई ओलेक्रानोन भनिन्छ।',
+          voice: 'यी हाम्रा कुहिना हुन्। कुहिनाले हातलाई खुम्च्याउने र सीधा पार्ने काममा सहयोग गर्छ।'
+        }
+      },
+      {
+        id: 'wrists',
+        system: 'skeletal',
+        layer: 'skeleton',
+        pos: [0.30, 0.94, 0.01],
+        labelPos: [0.46, 0.94, 0.01],
+        color: 0xe2e8f0,
+        en: {
+          name: 'Wrists',
+          desc: 'The complex joints linking the forearm bones to the eight small carpal bones of the hand.',
+          func: 'Permit up-and-down, side-to-side, and circular movements of the hand.',
+          fact: 'Each wrist contains eight small carpal bones arranged in two rows.',
+          voice: 'These are the wrists. Connecting the forearm to the hand, they allow flexible wrist movement for writing, lifting, and precision tasks.'
+        },
+        ne: {
+          name: 'नाडी (Wrists)',
+          desc: 'नाडी तल्लो हात र हत्केलाका साना कार्पल हड्डीहरूलाई जोड्ने जोर्नी हो।',
+          func: 'यसले हत्केलालाई माथि-तल, दायाँ-बायाँ र घुमाउन मद्दत गर्छ।',
+          fact: 'प्रत्येक नाडीमा आठवटा साना कार्पल हड्डीहरू हुन्छन्।',
+          voice: 'यी हाम्रा नाडी हुन्। नाडीले हात र हत्केलाको लचिलो चाल सम्भव बनाउँछ।'
+        }
+      },
+      {
+        id: 'hands',
+        system: 'muscular',
+        layer: 'muscles',
+        pos: [0.32, 0.85, 0.02],
+        labelPos: [0.46, 0.78, 0.02],
+        color: 0xfb7185,
+        en: {
+          name: 'Hands',
+          desc: 'Versatile grasping organs at the ends of the arms equipped with bones, tendons, muscles, and rich nerve endings.',
+          func: 'Provide fine motor control, grip, touch sensation, and tool manipulation.',
+          fact: 'Each hand has 27 bones—over a quarter of all bones in the entire human body.',
+          voice: 'These are the hands. Rich in nerves and muscles, they allow precise grip, touch, writing, and intricate daily work.'
+        },
+        ne: {
+          name: 'हत्केला / हात (Hands)',
+          desc: 'हत्केला हातको अन्तिम भागमा रहेको अत्यन्त संवेदनशील र चलायमान अंग हो जसमा हड्डी, टेन्डन र स्नायु हुन्छन्।',
+          func: 'यसले वस्तु समात्न, लेख्न, स्पर्श महसुस गर्न र सूक्ष्म काम गर्न मद्दत गर्छ।',
+          fact: 'प्रत्येक हातमा २७ वटा हड्डी हुन्छन्, जुन शरीरका कुल हड्डीको एक चौथाइभन्दा बढी हो।',
+          voice: 'यी हाम्रा हत्केला हुन्। हत्केलाले वस्तु समात्न, स्पर्श बुझ्न र सूक्ष्म काम गर्न महत्वपूर्ण भूमिका खेल्छ।'
+        }
+      },
+      {
+        id: 'fingers',
+        system: 'skeletal',
+        layer: 'skeleton',
+        pos: [0.33, 0.76, 0.02],
+        labelPos: [0.46, 0.65, 0.02],
+        color: 0xf8fafc,
+        en: {
+          name: 'Fingers',
+          desc: 'The digits of the hand (thumb and four fingers) made of phalanx bones, tendons, and sensitive fingertips.',
+          func: 'Enable pinching, gripping, typing, playing instruments, and fine tactile exploration.',
+          fact: 'Fingertips have a very high density of touch receptors and unique fingerprint ridges.',
+          voice: 'These are the fingers. Working together with the thumb, they allow grasping, pinching, and delicate touch.'
+        },
+        ne: {
+          name: 'औंलाहरू (Fingers)',
+          desc: 'औंलाहरू हत्केलाका ससाना हड्डी (फ्यालेन्जेस), टेन्डन र संवेदनशील टुप्पाबाट बनेका अंग हुन्।',
+          func: 'यिनले वस्तु चिमोट्न, समात्न, लेख्न र स्पर्शबाट आकार छुट्याउन मद्दत गर्छन्।',
+          fact: 'औंलाका टुप्पाहरूमा स्पर्श संवेदनशीलता अत्यधिक हुन्छ र प्रत्येक मानिसको औंठाछाप फरक हुन्छ।',
+          voice: 'यी हाम्रा औंला हुन्। औंलाहरूले वस्तु समात्ने, छुने र सूक्ष्म काम गर्ने मुख्य काम गर्छन्।'
+        }
+      },
+      {
+        id: 'thighs',
+        system: 'muscular',
+        layer: 'muscles',
+        pos: [0.095, 0.66, 0.0],
+        labelPos: [-0.42, 0.28, 0.0],
+        color: 0xe11d48,
+        en: {
+          name: 'Thighs',
+          desc: 'The upper leg segments containing the femur bone and powerful quadriceps and hamstring muscles.',
+          func: 'Power walking, running, jumping, climbing, and stabilizing the hip and knee joints.',
+          fact: 'The femur (thigh bone) is the longest, heaviest, and strongest bone in the human body.',
+          voice: 'These are the thighs. Containing the strongest bone and large muscles in the body, they generate power for walking, running, and standing.'
+        },
+        ne: {
+          name: 'तिघ्राहरू (Thighs)',
+          desc: 'तिघ्रा खुट्टाको माथिल्लो भाग हो जसमा फिमर हड्डी तथा क्वाड्रिसेप्स र ह्याम्स्ट्रिङ मांसपेशी हुन्छन्।',
+          func: 'यिनले हिँड्न, दौडिन, उफ्रिन र शरीरको वजन अड्याउन बल प्रदान गर्छन्।',
+          fact: 'तिघ्राको हड्डी (फिमर) मानव शरीरको सबैभन्दा लामो, गह्रौं र बलियो हड्डी हो।',
+          voice: 'यी हाम्रा तिघ्रा हुन्। तिघ्राका बलिया मांसपेशी र हड्डीले हिँड्न, दौडिन र उभिन शक्ति दिन्छन्।'
+        }
+      },
+      {
+        id: 'knees',
+        system: 'skeletal',
+        layer: 'skeleton',
+        pos: [0.095, 0.46, 0.015],
+        labelPos: [0.38, 0.22, 0.01],
+        color: 0xf1f5f9,
+        en: {
+          name: 'Knees',
+          desc: 'Large hinge-like joints connecting the thigh bone (femur) and shin bone (tibia), protected in front by the kneecap (patella).',
+          func: 'Support body weight and allow flexion and extension of the lower leg during movement.',
+          fact: 'The patella (kneecap) is a sesamoid bone that improves leverage of the thigh muscles.',
+          voice: 'These are the knees. Located between the thigh and lower leg, they bear heavy loads and let your legs bend and straighten smoothly.'
+        },
+        ne: {
+          name: 'घुँडाहरू (Knees)',
+          desc: 'घुँडा तिघ्रा र पिँडुलाको हड्डी जोडिने ठूलो जोर्नी हो जसको अगाडि पटेला (घुँडाको कचौरा) हड्डी हुन्छ।',
+          func: 'यिनले शरीरको वजन थाम्छन् र खुट्टालाई खुम्च्याउन तथा तन्काउन मद्दत गर्छन्।',
+          fact: 'घुँडाको कचौरा हड्डी (पटेला) ले तिघ्राका मांसपेशीको कार्यक्षमता बढाउन मद्दत गर्छ।',
+          voice: 'यी हाम्रा घुँडा हुन्। घुँडाले खुट्टा खुम्च्याउन र सीधा पार्न तथा हिँडडुल गर्न महत्वपूर्ण भूमिका खेल्छ।'
+        }
+      },
+      {
+        id: 'legs',
+        system: 'muscular',
+        layer: 'muscles',
+        pos: [0.095, 0.27, 0.0],
+        labelPos: [-0.40, 0.14, 0.0],
+        color: 0xf43f5e,
+        en: {
+          name: 'Legs',
+          desc: 'The lower limb segments from the knees to the ankles, including calf muscles and the tibia and fibula bones.',
+          func: 'Support upright stance, propel walking and running, and pump venous blood upward with calf contractions.',
+          fact: 'Calf muscle contractions act like a secondary pump helping return blood from the lower legs toward the heart.',
+          voice: 'These are the lower legs. Extending from the knees to the ankles, they support your weight and propel every step you take.'
+        },
+        ne: {
+          name: 'पिँडुला / खुट्टाको तल्लो भाग (Legs)',
+          desc: 'खुट्टाको तल्लो भाग घुँडादेखि गोलीगाँठोसम्म फैलिएको हुन्छ जसमा पिँडुलाको मांसपेशी र टिबिया तथा फिबुला हड्डी हुन्छन्।',
+          func: 'यसले उभिन, हिँड्न, दौडिन र तल्लो भागबाट रगत माथितिर पठाउन मद्दत गर्छ।',
+          fact: 'हिँड्दा पिँडुलाका मांसपेशी खुम्चँदा रगत माथितिर फर्काउन ठूलो सहयोग पुग्छ।',
+          voice: 'यी हाम्रा पिँडुला हुन्। यिनले शरीरलाई अड्याउँछन् र हिँड्न तथा दौडिन बल दिन्छन्।'
+        }
+      },
+      {
+        id: 'ankles',
+        system: 'skeletal',
+        layer: 'skeleton',
+        pos: [0.095, 0.09, 0.0],
+        labelPos: [0.36, 0.09, 0.0],
+        color: 0xe2e8f0,
+        en: {
+          name: 'Ankles',
+          desc: 'Joints connecting the lower leg bones (tibia and fibula) with the talus bone of the foot.',
+          func: 'Allow upward and downward foot motion and help adapt to uneven ground for balance.',
+          fact: 'Strong ligaments around the ankle stabilize the joint during running and jumping.',
+          voice: 'These are the ankles. Located where the lower leg meets the foot, they help your foot flex and keep your balance on uneven surfaces.'
+        },
+        ne: {
+          name: 'गोलीगाँठो (Ankles)',
+          desc: 'गोलीगाँठो तल्लो खुट्टाको हड्डी र पैतालाको हड्डीलाई जोड्ने जोर्नी हो।',
+          func: 'यसले पैतालालाई माथि-तल चलाउन र असमान सतहमा सन्तुलन कायम राख्न मद्दत गर्छ।',
+          fact: 'गोलीगाँठो वरिपरिका लिगामेन्टहरूले दौडिँदा र उफ्रिँदा जोर्नीलाई स्थिर राख्छन्।',
+          voice: 'यी हाम्रा गोलीगाँठो हुन्। गोलीगाँठोले पैतालाको चाल र शरीरको सन्तुलनमा सहयोग गर्छ।'
+        }
+      },
+      {
+        id: 'feet',
+        system: 'skeletal',
+        layer: 'skeleton',
+        pos: [0.095, 0.03, 0.04],
+        labelPos: [-0.36, 0.02, 0.03],
+        color: 0xf8fafc,
+        en: {
+          name: 'Feet',
+          desc: 'The weight-bearing base structures of the lower limbs formed by 26 bones, arches, ligaments, and muscles.',
+          func: 'Absorb shock, maintain balance, and push off the ground during walking, running, and standing.',
+          fact: 'The arches of the foot act like natural springs to absorb impact with every step.',
+          voice: 'These are the feet. Forming the foundation of the body, they absorb shock, maintain balance, and carry you forward with every step.'
+        },
+        ne: {
+          name: 'पैतालाहरू (Feet)',
+          desc: 'पैताला शरीरको वजन थाम्ने तल्लो आधार हो जुन २६ वटा हड्डी, आर्क, लिगामेन्ट र मांसपेशीबाट बनेको हुन्छ।',
+          func: 'यिनले हिँड्दा झट्का सोस्छन्, सन्तुलन मिलाउँछन् र जमिनमा टेकेर अगाडि बढ्न मद्दत गर्छन्।',
+          fact: 'पैतालाको धनुषाकार बनावटले हिँड्दा वा उफ्रिँदा शरीरमा पर्ने झट्कालाई कम गर्छ।',
+          voice: 'यी हाम्रा पैताला हुन्। पैतालाले शरीरको वजन अड्याउँछन्, सन्तुलन राख्छन् र हिँड्न मद्दत गर्छन्।'
+        }
+      },
+      {
+        id: 'muscles',
+        system: 'muscular',
+        layer: 'muscles',
+        pos: [-0.14, 1.18, 0.055],
+        labelPos: [-0.44, 1.54, 0.03],
+        color: 0xfb7185,
+        en: {
+          name: 'Muscles',
+          desc: 'Contractile tissues throughout the body—skeletal, smooth, and cardiac—that generate force and movement.',
+          func: 'Move bones and limbs, maintain posture, generate body heat, and keep internal organs functioning.',
+          fact: 'The human body has over 600 skeletal muscles working together in coordinated pairs.',
+          voice: 'These are the muscles. Working in coordinated groups across the body, muscles create movement, maintain posture, and generate heat.'
+        },
+        ne: {
+          name: 'मांसपेशीहरू (Muscles)',
+          desc: 'मांसपेशी शरीरभर फैलिएका खुम्चिन र तन्किन सक्ने तन्तु हुन् जसले शरीरको चाल र शक्ति उत्पन्न गर्छन्।',
+          func: 'यिनले हड्डी र अंगहरू चलाउँछन्, आसन सन्तुलन राख्छन् र शरीरमा तापक्रम उत्पादन गर्छन्।',
+          fact: 'मानव शरीरमा ६०० भन्दा बढी कंकाल मांसपेशीहरू हुन्छन्।',
+          voice: 'यी हाम्रा मांसपेशी हुन्। मांसपेशीले शरीरलाई चलाउन, सीधा राख्न र ताप उत्पन्न गर्न महत्वपूर्ण काम गर्छन्।'
+        }
+      },
+      {
+        id: 'veins',
+        system: 'circulatory',
+        layer: 'organs',
+        pos: [-0.04, 1.22, 0.045],
+        labelPos: [-0.44, 0.62, 0.02],
+        color: 0x2563eb,
+        en: {
+          name: 'Veins',
+          desc: 'Blood vessels that carry deoxygenated blood from body tissues back toward the heart (except pulmonary veins).',
+          func: 'Return blood to the heart under lower pressure, often aided by one-way valves and surrounding muscle movement.',
+          fact: 'Many veins have one-way valves that prevent blood from flowing backward.',
+          voice: 'These are the veins. Part of the circulatory system, they carry blood back toward the heart so it can be re-oxygenated.'
+        },
+        ne: {
+          name: 'शिराहरू (Veins)',
+          desc: 'शिराहरू शरीरका विभिन्न भागबाट रगतलाई मुटुतर्फ फर्काएर लैजाने रक्तनली हुन्।',
+          func: 'यिनले शरीरका अंगबाट रगत मुटुमा पुर्‍याउँछन् र कतिपय शिरामा रगत उल्टो नबगोस् भनेर भल्भ हुन्छन्।',
+          fact: 'खुट्टाका शिराहरूमा रगतलाई माथितिर जान सघाउन एकतर्फी भल्भहरू हुन्छन्।',
+          voice: 'यी हाम्रा शिरा हुन्। शिराहरूले शरीरबाट रगतलाई मुटुतर्फ फर्काएर रक्त सञ्चार चक्र पूरा गर्न मद्दत गर्छन्।'
+        }
+      },
+      {
+        id: 'arteries',
+        system: 'circulatory',
+        layer: 'organs',
+        pos: [0.04, 1.22, 0.045],
+        labelPos: [0.44, 0.44, 0.02],
+        color: 0xdc2626,
+        en: {
+          name: 'Arteries',
+          desc: 'Thick-walled, elastic blood vessels that carry oxygenated blood away from the heart to body tissues (except pulmonary artery).',
+          func: 'Deliver oxygen- and nutrient-rich blood under higher pressure to organs, muscles, and the brain.',
+          fact: 'The aorta is the largest artery in the human body, originating directly from the left ventricle of the heart.',
+          voice: 'These are the arteries. Carrying blood away from the heart, they deliver oxygen and nutrients to every part of the body.'
+        },
+        ne: {
+          name: 'धमनीहरू (Arteries)',
+          desc: 'धमनीहरू मुटुबाट शरीरका विभिन्न अंगतर्फ रगत लैजाने बाक्ला र लचिला रक्तनली हुन्।',
+          func: 'यिनले अक्सिजन र पोषक तत्वयुक्त रगतलाई मस्तिष्क, मांसपेशी र अन्य अंगहरूमा पुर्‍याउँछन्।',
+          fact: 'महाधमनी (एओर्टा) शरीरको सबैभन्दा ठूलो धमनी हो जुन मुटुको बायाँ भेन्ट्रिकलबाट निस्कन्छ।',
+          voice: 'यी हाम्रा धमनी हुन्। धमनीहरूले मुटुबाट अक्सिजनयुक्त रगत शरीरका सबै अंगहरूमा पुर्‍याउन मुख्य भूमिका खेल्छन्।'
+        }
+      },
+      {
+        id: 'reproductive_core',
+        system: 'reproductive',
+        layer: 'organs',
+        pos: [0, 0.81, 0.04],
+        labelPos: [-0.42, 0.34, 0.02],
+        color: 0xe879f9,
+        en: {
+          name: 'Reproductive System',
+          desc: 'The anatomical system in the lower pelvic region responsible for producing gametes and reproductive hormones.',
+          func: 'Supports reproduction, hormone regulation, and continuation of the human species.',
+          fact: 'Reproductive hormones also influence bone density, metabolism, and secondary sexual characteristics.',
+          voice: 'This is the reproductive system. Located in the lower pelvic region, it produces reproductive cells and hormones essential for reproduction.'
+        },
+        ne: {
+          name: 'प्रजनन प्रणाली (Reproductive System)',
+          desc: 'प्रजनन प्रणाली तल्लो पेट (पेल्भिस) क्षेत्रमा रहने प्रणाली हो जसले प्रजनन कोष र हर्मोन उत्पादन गर्छ।',
+          func: 'यसले सन्तान उत्पादन, हर्मोन सन्तुलन र मानव वंशको निरन्तरतामा भूमिका खेल्छ।',
+          fact: 'प्रजनन हर्मोनहरूले हड्डीको घनत्व र शारीरिक विकासमा पनि प्रभाव पार्छन्।',
+          voice: 'यो हाम्रो प्रजनन प्रणाली हो। यो तल्लो पेटको क्षेत्रमा रहन्छ र प्रजनन तथा हर्मोन सन्तुलनमा सहयोग गर्छ।'
+        }
+      }
+    ];
+
+    /* =========================================================================
+       3. QUIZ BANK (NEPALI & ENGLISH)
+       ========================================================================= */
+    const QUIZ_QUESTIONS = [
+      {
+        partId: 'heart',
+        en: {
+          q: 'Which organ pumps oxygenated blood throughout the entire body?',
+          options: ['Heart', 'Liver', 'Bladder', 'Thyroid'],
+          answer: 0,
+          explain: 'The heart pumps blood throughout the body to deliver oxygen and nutrients.'
+        },
+        ne: {
+          q: 'शरीरभरि रगत पम्प गरी अक्सिजन र पोषक तत्व पुर्‍याउने मुख्य अंग कुन हो?',
+          options: ['मुटु (Heart)', 'कलेजो (Liver)', 'मूत्राशय (Bladder)', 'थाइरोइड (Thyroid)'],
+          answer: 0,
+          explain: 'मुटुले शरीरभरि रगत पम्प गर्छ र अंगहरूमा अक्सिजन तथा पोषक तत्व पुर्‍याउँछ।'
+        }
+      },
+      {
+        partId: 'brain',
+        en: {
+          q: 'Which organ is protected inside the skull and controls memory and movement?',
+          options: ['Lungs', 'Brain', 'Kidneys', 'Stomach'],
+          answer: 1,
+          explain: 'The brain sits inside the skull and coordinates thought, memory, movement, and senses.'
+        },
+        ne: {
+          q: 'खप्परभित्र सुरक्षित रहने र स्मरणशक्ति तथा चाल नियन्त्रण गर्ने अंग कुन हो?',
+          options: ['फोक्सो (Lungs)', 'मस्तिष्क (Brain)', 'मृगौला (Kidneys)', 'आमाशय (Stomach)'],
+          answer: 1,
+          explain: 'मस्तिष्क खप्परभित्र रहन्छ र सोच्ने, सम्झने तथा शरीरको चाल नियन्त्रण गर्छ।'
+        }
+      },
+      {
+        partId: 'lungs',
+        en: {
+          q: 'Which organs exchange oxygen and carbon dioxide during breathing?',
+          options: ['Lungs', 'Teeth', 'Ribs', 'Ankles'],
+          answer: 0,
+          explain: 'The lungs take in oxygen and release carbon dioxide.'
+        },
+        ne: {
+          q: 'श्वासप्रश्वासका क्रममा अक्सिजन लिने र कार्बनडाइअक्साइड बाहिर निकाल्ने अंग कुन हुन्?',
+          options: ['फोक्सो (Lungs)', 'दाँत (Teeth)', 'करङ (Ribs)', 'गोलीगाँठो (Ankles)'],
+          answer: 0,
+          explain: 'फोक्सोले हावाबाट अक्सिजन लिन्छ र कार्बनडाइअक्साइड बाहिर निकाल्छ।'
+        }
+      },
+      {
+        partId: 'kidneys',
+        en: {
+          q: 'Which paired bean-shaped organs filter waste from blood to make urine?',
+          options: ['Kidneys', 'Ears', 'Collarbone', 'Tongue'],
+          answer: 0,
+          explain: 'The kidneys filter waste and excess water from blood to form urine.'
+        },
+        ne: {
+          q: 'रगत छानेर पिसाब बनाउने सिमी आकारका दुई अंग कुन हुन्?',
+          options: ['मृगौला (Kidneys)', 'कान (Ears)', 'हँसुली हड्डी (Collarbone)', 'जिब्रो (Tongue)'],
+          answer: 0,
+          explain: 'मृगौलाले रगतमा भएका फोहोर पदार्थ छानेर पिसाब बनाउँछन्।'
+        }
+      },
+      {
+        partId: 'spine',
+        en: {
+          q: 'What structure protects the spinal cord and supports upright posture along the back?',
+          options: ['Spine', 'Stomach', 'Bladder', 'Mouth'],
+          answer: 0,
+          explain: 'The spine supports upright posture and protects the spinal cord.'
+        },
+        ne: {
+          q: 'शरीरलाई सीधा राख्न सघाउने र स्पाइनल कर्डलाई सुरक्षित राख्ने संरचना कुन हो?',
+          options: ['मेरुदण्ड (Spine)', 'आमाशय (Stomach)', 'मूत्राशय (Bladder)', 'मुख (Mouth)'],
+          answer: 0,
+          explain: 'मेरुदण्डले शरीरलाई अड्याउँछ र भित्रको स्नायु मार्गलाई जोगाउँछ।'
+        }
+      }
+    ];
+
+    /* =========================================================================
+       4. UI TEXT DICTIONARY (ENGLISH & NEPALI ONLY — ZERO HINDI)
+       ========================================================================= */
+    const UI_TEXT = {
+      en: {
+        appTitle: '3D Human Anatomy Explorer',
+        appSubtitle: 'Interactive 3D Systems, Organs, Bones, Muscles & Voice Narrator',
+        male: 'Male',
+        female: 'Female',
+        beginnerBtn: 'Beginner Mode',
+        quizBtn: 'Quiz Mode',
+        sfxOn: 'SFX ON',
+        sfxOff: 'SFX OFF',
+        searchLabel: 'Search Body Parts',
+        searchPlaceholder: 'Search Heart, Brain, Skull, Spine...',
+        layersTitle: 'Visibility Layers',
+        showAll: 'Show All',
+        layerSkin: 'Skin',
+        layerMuscles: 'Muscles',
+        layerSkeleton: 'Skeleton',
+        layerOrgans: 'Organs',
+        systemsTitle: 'Body Systems (Isolate)',
+        allSystems: 'All Systems',
+        viewFront: 'Front',
+        viewBack: 'Back',
+        viewLeft: 'Left',
+        viewRight: 'Right',
+        viewReset: 'Reset',
+        labelsOn: 'Labels ON',
+        labelsOff: 'Labels OFF',
+        focusBtn: 'Focus',
+        exitFocusBtn: 'Exit Focus',
+        fullscreenBtn: 'Fullscreen',
+        dragHint: 'Drag to rotate • Scroll/Pinch to zoom • Click any part',
+        voiceTitle: 'AI Voice Narrator',
+        voiceOn: 'Voice ON',
+        voiceOff: 'Voice OFF',
+        voiceSpeak: 'Speak',
+        voicePause: 'Pause',
+        voiceResume: 'Resume',
+        voiceStop: 'Stop',
+        voiceSpeed: 'Speed',
+        voiceVolume: 'Volume',
+        beginnerTitle: 'Beginner Learning Guide',
+        beginnerNext: 'Next Part →',
+        quizTitle: 'Anatomy Quiz',
+        scorePrefix: 'Score:',
+        quizSpeak: 'Speak Question',
+        quizNext: 'Next Question →',
+        descHeading: 'Description',
+        funcHeading: 'Function & Importance',
+        factHeading: 'Interesting Fact',
+        allPartsHeading: 'All Body Parts (39)',
+        footerSub: '3D Human Anatomy Explorer',
+        noMatch: 'No matching body part found.',
+        correct: 'Correct!',
+        incorrect: 'Try again!',
+        speechUnsupported: 'Speech synthesis is not supported in this browser.',
+        nepaliFallback: 'Nepali (ne-NP) voice not found on this device; using closest available voice.'
+      },
+      ne: {
+        appTitle: '३डी मानव शरीर रचना अन्वेषक',
+        appSubtitle: 'अन्तरक्रियात्मक ३डी अंग, हड्डी, मांसपेशी, प्रणाली र आवाज विवरण',
+        male: 'पुरुष',
+        female: 'महिला',
+        beginnerBtn: 'सुरुवाती मोड',
+        quizBtn: 'क्विज मोड',
+        sfxOn: 'ध्वनि खुला',
+        sfxOff: 'ध्वनि बन्द',
+        searchLabel: 'शरीरका अंग खोज्नुहोस्',
+        searchPlaceholder: 'मुटु, मस्तिष्क, खप्पर, मेरुदण्ड खोज्नुहोस्...',
+        layersTitle: 'दृश्य तहहरू',
+        showAll: 'सबै देखाउनुहोस्',
+        layerSkin: 'छाला',
+        layerMuscles: 'मांसपेशी',
+        layerSkeleton: 'कंकाल',
+        layerOrgans: 'भित्री अंग',
+        systemsTitle: 'शरीरका प्रणालीहरू (छुट्ट्याउनुहोस्)',
+        allSystems: 'सबै प्रणाली',
+        viewFront: 'अगाडि',
+        viewBack: 'पछाडि',
+        viewLeft: 'बायाँ',
+        viewRight: 'दायाँ',
+        viewReset: 'रिसेट',
+        labelsOn: 'लेबल खुला',
+        labelsOff: 'लेबल बन्द',
+        focusBtn: 'पूर्ण दृश्य',
+        exitFocusBtn: 'सामान्य दृश्य',
+        fullscreenBtn: 'पूर्ण स्क्रिन',
+        dragHint: 'घुमाउन तान्नुहोस् • जुम गर्न स्क्रोल/पिन्च गर्नुहोस् • अंगमा क्लिक गर्नुहोस्',
+        voiceTitle: 'एआई आवाज कथन',
+        voiceOn: 'आवाज खुला',
+        voiceOff: 'आवाज बन्द',
+        voiceSpeak: 'सुनाउनुहोस्',
+        voicePause: 'रोक्नुहोस्',
+        voiceResume: 'फेरि चलाउनुहोस्',
+        voiceStop: 'बन्द गर्नुहोस्',
+        voiceSpeed: 'गति',
+        voiceVolume: 'भोल्युम',
+        beginnerTitle: 'सुरुवाती सिकाइ निर्देशिका',
+        beginnerNext: 'अर्को अंग →',
+        quizTitle: 'शरीर रचना क्विज',
+        scorePrefix: 'प्राप्ताङ्क:',
+        quizSpeak: 'प्रश्न सुनाउनुहोस्',
+        quizNext: 'अर्को प्रश्न →',
+        descHeading: 'विवरण',
+        funcHeading: 'कार्य र महत्त्व',
+        factHeading: 'रोचक तथ्य',
+        allPartsHeading: 'सबै अंगहरू (३९)',
+        footerSub: '३डी मानव शरीर रचना अन्वेषक',
+        noMatch: 'मिल्दो अंग फेला परेन।',
+        correct: 'एकदम सही!',
+        incorrect: 'फेरि प्रयास गर्नुहोस्!',
+        speechUnsupported: 'यो ब्राउजरमा आवाज सुविधा उपलब्ध छैन।',
+        nepaliFallback: 'यो डिभाइसमा नेपाली (ne-NP) आवाज उपलब्ध नभएकाले नजिकको आवाज प्रयोग गरिएको छ।'
+      }
+    };
+
+    /* =========================================================================
+       5. APPLICATION STATE
+       ========================================================================= */
+    const State = {
+      lang: 'en',
+      sex: 'male',
+      selectedPartId: 'heart',
+      speakingPartId: null,
+      activeSystem: 'all',
+      layers: {
+        skin: true,
+        muscles: true,
+        skeleton: true,
+        organs: true
+      },
+      labelsVisible: true,
+      focusMode: false,
+      startupDone: false,
+      beginnerMode: false,
+      beginnerIndex: 0,
+      quizMode: false,
+      quizIndex: 0,
+      quizScore: 0,
+      quizAnswered: false
+    };
+
+    /* =========================================================================
+       6. WEB AUDIO SOUND EFFECTS (NO EXTERNAL AUDIO FILES)
+       ========================================================================= */
+    const SoundFX = (() => {
+      let ctx = null;
+      let enabled = true;
+
+      function ensureContext() {
+        if (!enabled) return null;
+        try {
+          if (!ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) ctx = new AudioCtx();
+          }
+          if (ctx && ctx.state === 'suspended') {
+            ctx.resume().catch(() => {});
+          }
+          return ctx;
+        } catch (err) {
+          return null;
+        }
+      }
+
+      function tone(freq, duration = 0.08, type = 'sine', gainPeak = 0.07) {
+        const c = ensureContext();
+        if (!c) return;
+        try {
+          const osc = c.createOscillator();
+          const gain = c.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, c.currentTime);
+          gain.gain.setValueAtTime(0.001, c.currentTime);
+          gain.gain.exponentialRampToValueAtTime(gainPeak, c.currentTime + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.0008, c.currentTime + duration);
+          osc.connect(gain);
+          gain.connect(c.destination);
+          osc.start();
+          osc.stop(c.currentTime + duration + 0.01);
+        } catch (err) {
+          // Ignore audio errors on restricted devices
+        }
+      }
+
+      return {
+        click: () => tone(640, 0.07, 'sine', 0.06),
+        select: () => {
+          tone(520, 0.06, 'triangle', 0.07);
+          setTimeout(() => tone(780, 0.08, 'sine', 0.06), 45);
+        },
+        correct: () => {
+          tone(587.33, 0.09, 'triangle', 0.08);
+          setTimeout(() => tone(880, 0.14, 'sine', 0.08), 85);
+        },
+        wrong: () => tone(230, 0.14, 'sawtooth', 0.06),
+        isEnabled: () => enabled,
+        setEnabled: (val) => { enabled = Boolean(val); }
+      };
+    })();
+
+    /* =========================================================================
+       7. WEB SPEECH API VOICE NARRATOR (ne-NP & en-US WITH SAFE FALLBACK)
+       ========================================================================= */
+    const VoiceNarrator = (() => {
+      let enabled = true;
+      let rate = 0.95;
+      let volume = 1.0;
+      let voices = [];
+      let currentUtterance = null;
+
+      function loadVoices() {
+        try {
+          if ('speechSynthesis' in window) {
+            voices = window.speechSynthesis.getVoices() || [];
+          }
+        } catch (err) {
+          voices = [];
+        }
+      }
+
+      if ('speechSynthesis' in window) {
+        loadVoices();
+        window.speechSynthesis.onvoiceschanged = loadVoices;
+      }
+
+      function pickVoice(langCode) {
+        if (!voices.length) loadVoices();
+        const noteEl = document.getElementById('voice-fallback-note');
+
+        if (langCode === 'ne') {
+          const neExact = voices.find(v => (v.lang || '').toLowerCase().startsWith('ne'));
+          if (neExact) {
+            if (noteEl) noteEl.classList.add('hidden');
+            return { voice: neExact, langTag: neExact.lang || 'ne-NP' };
+          }
+          const indicFallback = voices.find(v => {
+            const l = (v.lang || '').toLowerCase();
+            return l.startsWith('hi') || l.startsWith('mr') || l.startsWith('bn') || l.startsWith('en');
+          });
+          if (noteEl) {
+            noteEl.textContent = UI_TEXT.ne.nepaliFallback;
+            noteEl.classList.remove('hidden');
+          }
+          return {
+            voice: indicFallback || voices[0] || null,
+            langTag: indicFallback ? indicFallback.lang : 'ne-NP'
+          };
+        }
+
+        if (noteEl) noteEl.classList.add('hidden');
+        const enUs = voices.find(v => (v.lang || '').toLowerCase() === 'en-us');
+        const enAny = voices.find(v => (v.lang || '').toLowerCase().startsWith('en'));
+        const chosen = enUs || enAny || voices[0] || null;
+        return { voice: chosen, langTag: chosen ? chosen.lang : 'en-US' };
+      }
+
+      function setBadge(langTag) {
+        const badge = document.getElementById('voice-locale-badge');
+        if (badge) badge.textContent = langTag;
+      }
+
+      function setSpeakingVisual(active, partId = null) {
+        State.speakingPartId = active ? partId : null;
+        const dot = document.getElementById('voice-status-dot');
+        if (dot) {
+          dot.classList.toggle('speaking-beacon', Boolean(active));
+          dot.classList.toggle('bg-emerald-400', Boolean(active));
+          dot.classList.toggle('bg-cyan-400', !active);
+        }
+      }
+
+      function speakText(text, partId = null, force = false) {
+        const caption = document.getElementById('voice-live-caption');
+        if (caption && text) caption.textContent = text;
+
+        if (!enabled && !force) return;
+        if (!('speechSynthesis' in window)) {
+          if (caption) caption.textContent = UI_TEXT[State.lang].speechUnsupported;
+          return;
+        }
+
+        try {
+          window.speechSynthesis.cancel();
+          const { voice, langTag } = pickVoice(State.lang);
+          setBadge(langTag);
+
+          const utter = new SpeechSynthesisUtterance(text);
+          utter.lang = State.lang === 'ne' ? 'ne-NP' : 'en-US';
+          if (voice) utter.voice = voice;
+          utter.rate = rate;
+          utter.volume = volume;
+
+          utter.onstart = () => setSpeakingVisual(true, partId);
+          utter.onend = () => setSpeakingVisual(false, null);
+          utter.onerror = () => setSpeakingVisual(false, null);
+
+          currentUtterance = utter;
+          window.speechSynthesis.speak(utter);
+        } catch (err) {
+          setSpeakingVisual(false, null);
+        }
+      }
+
+      return {
+        speakPart: (part, force = false) => {
+          if (!part) return;
+          const localized = part[State.lang] || part.en;
+          speakText(localized.voice, part.id, force);
+        },
+        speakText,
+        pause: () => {
+          try {
+            if ('speechSynthesis' in window && window.speechSynthesis.speaking && !window.speechSynthesis.paused) {
+              window.speechSynthesis.pause();
+              setSpeakingVisual(false, State.selectedPartId);
+            }
+          } catch (err) {}
+        },
+        resume: () => {
+          try {
+            if ('speechSynthesis' in window && window.speechSynthesis.paused) {
+              window.speechSynthesis.resume();
+              setSpeakingVisual(true, State.selectedPartId);
+            }
+          } catch (err) {}
+        },
+        stop: () => {
+          try {
+            if ('speechSynthesis' in window) {
+              window.speechSynthesis.cancel();
+            }
+          } catch (err) {}
+          setSpeakingVisual(false, null);
+        },
+        setEnabled: (val) => {
+          enabled = Boolean(val);
+          if (!enabled) VoiceNarrator.stop();
+        },
+        isEnabled: () => enabled,
+        setRate: (r) => { rate = Number(r) || 0.95; },
+        setVolume: (v) => { volume = Math.max(0, Math.min(1, Number(v))); },
+        refreshLocaleBadge: () => {
+          const { langTag } = pickVoice(State.lang);
+          setBadge(langTag);
+        }
+      };
+    })();
+
+    /* =========================================================================
+       8. THREE.JS 3D ANATOMY ENGINE WITH ORBITCONTROLS + SAFE FALLBACK
+       ========================================================================= */
+    const Anatomy3D = (() => {
+      let scene, camera, renderer, controls;
+      let bodyRoot, maleGroup, femaleGroup, activeGroup;
+      let partMeshes = new Map();
+      let layerGroups = { skin: null, muscles: null, skeleton: null, organs: null };
+      let raycaster, pointer;
+      let animId = null;
+      let t = 0;
+
+      // Fallback camera state when external OrbitControls is unavailable
+      let useFallbackOrbit = false;
+      let orbitTarget = new THREE.Vector3(0, 0.94, 0);
+      let spherical = { radius: 3.1, phi: Math.PI * 0.44, theta: 0.14 };
+      let isDragging = false;
+      let dragMoved = false;
+      let lastPointer = { x: 0, y: 0 };
+      let pinStartDist = 0;
+
+      function mat(color, opts = {}) {
+        return new THREE.MeshStandardMaterial({
+          color,
+          roughness: opts.roughness ?? 0.42,
+          metalness: opts.metalness ?? 0.08,
+          transparent: Boolean(opts.transparent),
+          opacity: opts.opacity ?? 1.0,
+          emissive: new THREE.Color(0x000000),
+          emissiveIntensity: 0
+        });
+      }
+
+      function registerPart(partId, layerName, mesh, parentGroup) {
+        mesh.userData.partId = partId;
+        mesh.userData.layerName = layerName;
+        mesh.userData.baseColor = mesh.material.color.clone();
+        mesh.userData.baseEmissive = mesh.material.emissive.clone();
+        mesh.userData.baseOpacity = mesh.material.opacity;
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        parentGroup.add(mesh);
+
+        if (!partMeshes.has(partId)) partMeshes.set(partId, []);
+        partMeshes.get(partId).push(mesh);
+      }
+
+      function addLimbSegment(parent, partId, layerName, color, side, yTop, yBot, rTop, rBot, xTop, xBot, zOff = 0) {
+        const len = Math.max(0.02, yTop - yBot);
+        const geo = new THREE.CylinderGeometry(rTop, rBot, len, 14);
+        const mesh = new THREE.Mesh(geo, mat(color));
+        const dx = side * (xBot - xTop);
+        const angle = Math.atan2(dx, len);
+        mesh.position.set(side * ((xTop + xBot) * 0.5), (yTop + yBot) * 0.5, zOff);
+        mesh.rotation.z = -angle;
+        registerPart(partId, layerName, mesh, parent);
+        return mesh;
+      }
+
+      function buildBodyVariant(isFemale) {
+        const root = new THREE.Group();
+        const skinGrp = new THREE.Group();
+        const musclesGrp = new THREE.Group();
+        const skeletonGrp = new THREE.Group();
+        const organsGrp = new THREE.Group();
+        root.add(skinGrp, musclesGrp, skeletonGrp, organsGrp);
+
+        const sWidth = isFemale ? 0.195 : 0.235;
+        const chestW = isFemale ? 0.165 : 0.19;
+        const chestD = isFemale ? 0.125 : 0.118;
+        const hipW = isFemale ? 0.165 : 0.142;
+        const hipD = isFemale ? 0.132 : 0.112;
+        const skinAlpha = isFemale ? 0.25 : 0.23;
+
+        // HEAD & SKULL & BRAIN
+        const skullMesh = new THREE.Mesh(new THREE.SphereGeometry(0.112, 22, 18), mat(0xf1f5f9, { roughness: 0.35 }));
+        skullMesh.scale.set(0.92, 1.08, 1.02);
+        skullMesh.position.set(0, 1.72, 0.005);
+        registerPart('skull', 'skeleton', skullMesh, skeletonGrp);
+
+        const brainMesh = new THREE.Mesh(new THREE.SphereGeometry(0.088, 20, 16), mat(0xf472b6, { roughness: 0.45 }));
+        brainMesh.scale.set(0.95, 0.85, 1.12);
+        brainMesh.position.set(0, 1.75, 0.005);
+        registerPart('brain', 'organs', brainMesh, organsGrp);
+
+        const headSkin = new THREE.Mesh(new THREE.SphereGeometry(0.122, 22, 18), mat(0xf4a261, { transparent: true, opacity: skinAlpha }));
+        headSkin.scale.set(0.94, 1.1, 1.04);
+        headSkin.position.set(0, 1.72, 0.01);
+        registerPart('head', 'skin', headSkin, skinGrp);
+
+        // EYES, EARS, NOSE, MOUTH, TONGUE, TEETH
+        [-1, 1].forEach(side => {
+          const eye = new THREE.Mesh(new THREE.SphereGeometry(0.017, 12, 12), mat(0x38bdf8, { roughness: 0.2 }));
+          eye.position.set(side * 0.036, 1.72, 0.105);
+          registerPart('eyes', 'organs', eye, organsGrp);
+
+          const ear = new THREE.Mesh(new THREE.TorusGeometry(0.024, 0.008, 8, 16, Math.PI * 1.3), mat(0xfbbf24));
+          ear.position.set(side * 0.108, 1.71, 0.008);
+          ear.rotation.y = side * (Math.PI * 0.45);
+          registerPart('ears', 'organs', ear, organsGrp);
+        });
+
+        const nose = new THREE.Mesh(new THREE.ConeGeometry(0.018, 0.042, 10), mat(0x22d3ee));
+        nose.position.set(0, 1.69, 0.122);
+        nose.rotation.x = Math.PI * 0.35;
+        registerPart('nose', 'organs', nose, organsGrp);
+
+        const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.044, 0.014, 0.022), mat(0xf43f5e));
+        mouth.position.set(0, 1.655, 0.112);
+        registerPart('mouth', 'organs', mouth, organsGrp);
+
+        const tongue = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.012, 0.036), mat(0xfb7185));
+        tongue.position.set(0, 1.65, 0.095);
+        registerPart('tongue', 'organs', tongue, organsGrp);
+
+        const teeth = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.012, 0.018), mat(0xfef9c3, { roughness: 0.25 }));
+        teeth.position.set(0, 1.662, 0.116);
+        registerPart('teeth', 'skeleton', teeth, skeletonGrp);
+
+        // NECK & THYROID & SPINE
+        const neckMuscle = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.068, 0.15, 14), mat(0xe11d48));
+        neckMuscle.position.set(0, 1.54, 0);
+        registerPart('neck', 'muscles', neckMuscle, musclesGrp);
+
+        const thyroid = new THREE.Mesh(new THREE.BoxGeometry(0.052, 0.024, 0.024), mat(0xc084fc));
+        thyroid.position.set(0, 1.50, 0.052);
+        registerPart('thyroid', 'organs', thyroid, organsGrp);
+
+        const spine = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.028, 0.72, 12), mat(0xfef3c7));
+        spine.position.set(0, 1.22, -0.055);
+        registerPart('spine', 'skeleton', spine, skeletonGrp);
+
+        // TORSO SKIN, CHEST MUSCLES, COLLARBONE, RIBS & PELVIS
+        const torsoSkin = new THREE.Mesh(new THREE.CylinderGeometry(chestW, hipW, 0.62, 18), mat(0xf4a261, { transparent: true, opacity: skinAlpha }));
+        torsoSkin.scale.set(1.0, 1.0, chestD / Math.max(0.08, chestW));
+        torsoSkin.position.set(0, 1.18, 0.005);
+        registerPart('chest', 'skin', torsoSkin, skinGrp);
+
+        const chestMuscle = new THREE.Mesh(new THREE.BoxGeometry(chestW * 1.65, 0.18, 0.065), mat(0xe11d48));
+        chestMuscle.position.set(0, 1.32, 0.065);
+        registerPart('chest', 'muscles', chestMuscle, musclesGrp);
+
+        [-1, 1].forEach(side => {
+          const clavicle = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, sWidth * 0.88, 10), mat(0xf8fafc));
+          clavicle.position.set(side * (sWidth * 0.45), 1.44, 0.068);
+          clavicle.rotation.z = side * (Math.PI * 0.43);
+          registerPart('collarbone', 'skeleton', clavicle, skeletonGrp);
+
+          const shoulder = new THREE.Mesh(new THREE.SphereGeometry(0.056, 14, 14), mat(0xf43f5e));
+          shoulder.position.set(side * sWidth, 1.42, 0);
+          registerPart('shoulder', 'muscles', shoulder, musclesGrp);
+        });
+
+        for (let r = 0; r < 5; r++) {
+          const rib = new THREE.Mesh(new THREE.TorusGeometry(0.115 - r * 0.004, 0.008, 8, 22, Math.PI * 1.25), mat(0xe2e8f0));
+          rib.position.set(0, 1.38 - r * 0.036, 0.01);
+          rib.rotation.x = Math.PI * 0.46;
+          rib.rotation.z = -Math.PI * 0.125;
+          registerPart('ribs', 'skeleton', rib, skeletonGrp);
+        }
+
+        const pelvis = new THREE.Mesh(new THREE.TorusGeometry(hipW * 0.72, 0.026, 10, 22), mat(0xe2e8f0));
+        pelvis.position.set(0, 0.89, 0.005);
+        pelvis.rotation.x = Math.PI * 0.45;
+        pelvis.scale.set(1.0, hipD / Math.max(0.08, hipW), 1.0);
+        registerPart('pelvis', 'skeleton', pelvis, skeletonGrp);
+
+        // INTERNAL ORGANS
+        const heart = new THREE.Mesh(new THREE.SphereGeometry(0.044, 16, 14), mat(0xef4444, { roughness: 0.32 }));
+        heart.scale.set(0.9, 1.15, 0.85);
+        heart.position.set(0.024, 1.31, 0.048);
+        registerPart('heart', 'organs', heart, organsGrp);
+
+        [-1, 1].forEach(side => {
+          const lung = new THREE.Mesh(new THREE.SphereGeometry(0.056, 16, 14), mat(0x38bdf8, { roughness: 0.38 }));
+          lung.scale.set(0.75, 1.45, 0.72);
+          lung.position.set(side * 0.075, 1.32, 0.035);
+          registerPart('lungs', 'organs', lung, organsGrp);
+
+          const kidney = new THREE.Mesh(new THREE.SphereGeometry(0.028, 12, 12), mat(0x7c2d12));
+          kidney.scale.set(0.75, 1.25, 0.65);
+          kidney.position.set(side * 0.068, 1.03, -0.02);
+          registerPart('kidneys', 'organs', kidney, organsGrp);
+        });
+
+        const liver = new THREE.Mesh(new THREE.SphereGeometry(0.062, 16, 14), mat(0xb45309));
+        liver.scale.set(1.25, 0.72, 0.75);
+        liver.position.set(-0.072, 1.15, 0.045);
+        registerPart('liver', 'organs', liver, organsGrp);
+
+        const stomach = new THREE.Mesh(new THREE.SphereGeometry(0.048, 14, 12), mat(0xf97316));
+        stomach.scale.set(1.05, 0.9, 0.85);
+        stomach.position.set(0.062, 1.13, 0.045);
+        registerPart('stomach', 'organs', stomach, organsGrp);
+
+        const pancreas = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.095, 10), mat(0xfacc15));
+        pancreas.rotation.z = Math.PI * 0.45;
+        pancreas.position.set(0.015, 1.10, 0.028);
+        registerPart('pancreas', 'organs', pancreas, organsGrp);
+
+        const spleen = new THREE.Mesh(new THREE.SphereGeometry(0.026, 12, 12), mat(0x9333ea));
+        spleen.position.set(0.115, 1.14, 0.01);
+        registerPart('spleen', 'organs', spleen, organsGrp);
+
+        const intestines = new THREE.Mesh(new THREE.SphereGeometry(0.078, 16, 14), mat(0xd97706));
+        intestines.scale.set(1.15, 0.95, 0.78);
+        intestines.position.set(0, 0.96, 0.045);
+        registerPart('intestines', 'organs', intestines, organsGrp);
+
+        const appendix = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.006, 0.045, 8), mat(0xeab308));
+        appendix.position.set(-0.082, 0.90, 0.052);
+        appendix.rotation.z = 0.5;
+        registerPart('appendix', 'organs', appendix, organsGrp);
+
+        const bladder = new THREE.Mesh(new THREE.SphereGeometry(0.032, 12, 12), mat(0x3b82f6));
+        bladder.position.set(0, 0.85, 0.05);
+        registerPart('bladder', 'organs', bladder, organsGrp);
+
+        const repro = new THREE.Mesh(new THREE.SphereGeometry(0.034, 12, 12), mat(0xe879f9));
+        repro.position.set(0, 0.81, 0.038);
+        registerPart('reproductive_core', 'organs', repro, organsGrp);
+
+        // ARTERIES & VEINS
+        const arteryMain = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.008, 0.55, 10), mat(0xdc2626, { roughness: 0.28 }));
+        arteryMain.position.set(0.036, 1.22, 0.042);
+        registerPart('arteries', 'organs', arteryMain, organsGrp);
+
+        const veinMain = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.009, 0.55, 10), mat(0x2563eb, { roughness: 0.28 }));
+        veinMain.position.set(-0.036, 1.22, 0.042);
+        registerPart('veins', 'organs', veinMain, organsGrp);
+
+        // ARMS, ELBOWS, WRISTS, HANDS & FINGERS (LEFT & RIGHT)
+        [-1, 1].forEach(side => {
+          addLimbSegment(musclesGrp, 'arms', 'muscles', 0xf43f5e, side, 1.40, 1.13, 0.044, 0.038, sWidth, sWidth + 0.03, 0);
+          addLimbSegment(musclesGrp, 'arms', 'muscles', 0xf43f5e, side, 1.12, 0.94, 0.036, 0.028, sWidth + 0.03, sWidth + 0.065, 0.01);
+
+          const elbow = new THREE.Mesh(new THREE.SphereGeometry(0.035, 12, 12), mat(0xf1f5f9));
+          elbow.position.set(side * (sWidth + 0.03), 1.13, 0);
+          registerPart('elbows', 'skeleton', elbow, skeletonGrp);
+
+          const wrist = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.024, 0.04, 10), mat(0xe2e8f0));
+          wrist.position.set(side * (sWidth + 0.065), 0.94, 0.01);
+          registerPart('wrists', 'skeleton', wrist, skeletonGrp);
+
+          const hand = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.075, 0.055), mat(0xfb7185));
+          hand.position.set(side * (sWidth + 0.082), 0.85, 0.015);
+          registerPart('hands', 'muscles', hand, musclesGrp);
+
+          const finger = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.065, 0.048), mat(0xf8fafc));
+          finger.position.set(side * (sWidth + 0.092), 0.76, 0.02);
+          registerPart('fingers', 'skeleton', finger, skeletonGrp);
+        });
+
+        // THIGHS, KNEES, LEGS, ANKLES & FEET (LEFT & RIGHT)
+        const legX = hipW * 0.56;
+        [-1, 1].forEach(side => {
+          addLimbSegment(musclesGrp, 'thighs', 'muscles', 0xe11d48, side, 0.86, 0.47, 0.068, 0.052, legX, legX, 0);
+
+          const knee = new THREE.Mesh(new THREE.SphereGeometry(0.048, 12, 12), mat(0xf1f5f9));
+          knee.position.set(side * legX, 0.46, 0.012);
+          registerPart('knees', 'skeleton', knee, skeletonGrp);
+
+          addLimbSegment(musclesGrp, 'legs', 'muscles', 0xf43f5e, side, 0.45, 0.10, 0.05, 0.034, legX, legX, 0);
+
+          const ankle = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.03, 0.045, 10), mat(0xe2e8f0));
+          ankle.position.set(side * legX, 0.09, 0);
+          registerPart('ankles', 'skeleton', ankle, skeletonGrp);
+
+          const foot = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.038, 0.155), mat(0xf8fafc));
+          foot.position.set(side * legX, 0.025, 0.035);
+          registerPart('feet', 'skeleton', foot, skeletonGrp);
+        });
+
+        return {
+          root,
+          layers: { skin: skinGrp, muscles: musclesGrp, skeleton: skeletonGrp, organs: organsGrp }
+        };
+      }
+
+      function showError(msg) {
+        const banner = document.getElementById('error-banner');
+        const txt = document.getElementById('error-banner-text');
+        if (txt) txt.textContent = msg;
+        if (banner) banner.classList.remove('hidden');
+      }
+
+      function hideError() {
+        const banner = document.getElementById('error-banner');
+        if (banner) banner.classList.add('hidden');
+      }
+
+      function updateFallbackCamera() {
+        if (!camera) return;
+        const sinPhi = Math.sin(spherical.phi);
+        camera.position.x = orbitTarget.x + spherical.radius * sinPhi * Math.sin(spherical.theta);
+        camera.position.y = orbitTarget.y + spherical.radius * Math.cos(spherical.phi);
+        camera.position.z = orbitTarget.z + spherical.radius * sinPhi * Math.cos(spherical.theta);
+        camera.lookAt(orbitTarget);
+      }
+
+      function init() {
+        const wrap = document.getElementById('canvas-wrap');
+        const canvas = document.getElementById('anatomy-canvas');
+        if (!wrap || !canvas) return;
+
+        if (!window.THREE) {
+          showError('Three.js could not be loaded. Please check your internet connection.');
+          return;
+        }
+
+        try {
+          hideError();
+          const w = Math.max(280, wrap.clientWidth);
+          const h = Math.max(440, wrap.clientHeight);
+
+          scene = new THREE.Scene();
+          camera = new THREE.PerspectiveCamera(42, w / h, 0.1, 50);
+          camera.position.set(0.45, 1.02, 3.1);
+
+          renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+          renderer.setSize(w, h);
+          renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+          renderer.shadowMap.enabled = true;
+
+          // Studio & anatomical lighting
+          scene.add(new THREE.AmbientLight(0xdbeafe, 1.15));
+          const keyLight = new THREE.DirectionalLight(0xffffff, 1.85);
+          keyLight.position.set(2.5, 4.2, 3.5);
+          keyLight.castShadow = true;
+          scene.add(keyLight);
+
+          const rimLight = new THREE.DirectionalLight(0x00e5ff, 1.1);
+          rimLight.position.set(-3.0, 2.2, -2.5);
+          scene.add(rimLight);
+
+          // Pedestal ring
+          const ring = new THREE.Mesh(
+            new THREE.RingGeometry(0.42, 0.46, 48),
+            new THREE.MeshBasicMaterial({ color: 0x00e5ff, side: THREE.DoubleSide, transparent: true, opacity: 0.55 })
+          );
+          ring.rotation.x = -Math.PI * 0.5;
+          ring.position.y = 0.004;
+          scene.add(ring);
+
+          bodyRoot = new THREE.Group();
+          scene.add(bodyRoot);
+
+          const builtMale = buildBodyVariant(false);
+          const builtFemale = buildBodyVariant(true);
+          maleGroup = builtMale.root;
+          femaleGroup = builtFemale.root;
+          bodyRoot.add(maleGroup, femaleGroup);
+
+          applySexVariant();
+
+          // OrbitControls setup with immediate fallback controls if external script fails
+          if (typeof THREE.OrbitControls === 'function') {
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.target.set(0, 0.94, 0);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.07;
+            controls.minDistance = 0.9;
+            controls.maxDistance = 6.5;
+            controls.maxPolarAngle = Math.PI * 0.52;
+            controls.update();
+            useFallbackOrbit = false;
+          } else {
+            useFallbackOrbit = true;
+            setView('front');
+          }
+
+          raycaster = new THREE.Raycaster();
+          pointer = new THREE.Vector2();
+
+          bindCanvasEvents(wrap, canvas);
+          highlightPart(State.selectedPartId);
+          applyVisibility();
+
+          if (animId) cancelAnimationFrame(animId);
+          animate();
+        } catch (err) {
+          showError('Unable to initialize 3D WebGL scene: ' + (err && err.message ? err.message : 'Unknown error'));
+        }
+      }
+
+      function applySexVariant() {
+        const isFemale = State.sex === 'female';
+        if (maleGroup) maleGroup.visible = !isFemale;
+        if (femaleGroup) femaleGroup.visible = isFemale;
+        activeGroup = isFemale ? femaleGroup : maleGroup;
+
+        const built = isFemale ? buildBodyVariant(true) : buildBodyVariant(false);
+        if (activeGroup && activeGroup.parent) {
+          const parent = activeGroup.parent;
+          parent.remove(activeGroup);
+          if (isFemale) femaleGroup = built.root;
+          else maleGroup = built.root;
+          activeGroup = built.root;
+          parent.add(activeGroup);
+        }
+        layerGroups = built.layers;
+
+        partMeshes.clear();
+        activeGroup.traverse(obj => {
+          if (obj.isMesh && obj.userData.partId) {
+            const id = obj.userData.partId;
+            if (!partMeshes.has(id)) partMeshes.set(id, []);
+            partMeshes.get(id).push(obj);
+          }
+        });
+      }
+
+      function applyVisibility() {
+        ['skin', 'muscles', 'skeleton', 'organs'].forEach(layerKey => {
+          if (layerGroups[layerKey]) {
+            layerGroups[layerKey].visible = Boolean(State.layers[layerKey]);
+          }
+        });
+
+        partMeshes.forEach((meshes, partId) => {
+          const part = ANATOMY_PARTS.find(p => p.id === partId);
+          const layerVisible = part ? Boolean(State.layers[part.layer]) : true;
+          const systemMatch = State.activeSystem === 'all' || (part && part.system === State.activeSystem);
+          const visible = layerVisible && systemMatch;
+          meshes.forEach(m => {
+            m.visible = visible;
+          });
+        });
+
+        renderLabels();
+      }
+
+      function highlightPart(partId) {
+        partMeshes.forEach((meshes, id) => {
+          const isSelected = id === partId;
+          meshes.forEach(m => {
+            if (!m.material || !m.material.emissive) return;
+            if (isSelected) {
+              m.material.emissive.setHex(0x00e5ff);
+              m.material.emissiveIntensity = 0.65;
+            } else {
+              m.material.emissive.setHex(0x000000);
+              m.material.emissiveIntensity = 0;
+            }
+          });
+        });
+
+        document.querySelectorAll('.anatomy-label-chip').forEach(chip => {
+          chip.classList.toggle('is-selected', chip.dataset.partId === partId);
+        });
+      }
+
+      function setView(mode) {
+        const wrap = document.getElementById('canvas-wrap');
+        const aspect = wrap ? wrap.clientWidth / Math.max(1, wrap.clientHeight) : 1;
+        const dist = aspect < 0.75 ? 3.75 : aspect < 1.05 ? 3.35 : 3.05;
+        const targetY = 0.94;
+
+        if (controls) {
+          controls.target.set(0, targetY, 0);
+          if (mode === 'back') camera.position.set(0, targetY + 0.08, -dist);
+          else if (mode === 'left') camera.position.set(-dist, targetY + 0.08, 0);
+          else if (mode === 'right') camera.position.set(dist, targetY + 0.08, 0);
+          else camera.position.set(0.38, targetY + 0.08, dist);
+          camera.lookAt(controls.target);
+          controls.update();
+        } else {
+          orbitTarget.set(0, targetY, 0);
+          spherical.radius = dist;
+          spherical.phi = Math.PI * 0.44;
+          if (mode === 'back') spherical.theta = Math.PI;
+          else if (mode === 'left') spherical.theta = -Math.PI * 0.5;
+          else if (mode === 'right') spherical.theta = Math.PI * 0.5;
+          else spherical.theta = 0.14;
+          updateFallbackCamera();
+        }
+        renderLabels();
+      }
+
+      function resize() {
+        const wrap = document.getElementById('canvas-wrap');
+        if (!wrap || !renderer || !camera) return;
+        const w = Math.max(280, wrap.clientWidth);
+        const h = Math.max(440, wrap.clientHeight);
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h);
+        renderLabels();
+      }
+
+      function projectToStage(vec3) {
+        const wrap = document.getElementById('canvas-wrap');
+        if (!wrap || !camera) return { x: -999, y: -999, behind: true };
+        const p = vec3.clone();
+        if (bodyRoot) p.applyMatrix4(bodyRoot.matrixWorld);
+        p.project(camera);
+        const w = wrap.clientWidth;
+        const h = wrap.clientHeight;
+        return {
+          x: (p.x * 0.5 + 0.5) * w,
+          y: (-p.y * 0.5 + 0.5) * h,
+          behind: p.z > 1
+        };
+      }
+
+      function renderLabels() {
+        const layer = document.getElementById('labels-layer');
+        const svg = document.getElementById('leader-svg');
+        if (!layer || !svg) return;
+
+        layer.innerHTML = '';
+        svg.innerHTML = '';
+
+        if (!State.labelsVisible || !camera) return;
+
+        const visibleParts = ANATOMY_PARTS.filter(part => {
+          const systemOk = State.activeSystem === 'all' || part.system === State.activeSystem;
+          const layerOk = Boolean(State.layers[part.layer]);
+          return systemOk && layerOk;
+        });
+
+        visibleParts.forEach(part => {
+          const anchorPt = projectToStage(new THREE.Vector3(...part.pos));
+          const labelPt = projectToStage(new THREE.Vector3(...part.labelPos));
+          if (anchorPt.behind || labelPt.behind) return;
+
+          const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+          line.setAttribute('x1', anchorPt.x.toFixed(1));
+          line.setAttribute('y1', anchorPt.y.toFixed(1));
+          line.setAttribute('x2', labelPt.x.toFixed(1));
+          line.setAttribute('y2', labelPt.y.toFixed(1));
+          line.setAttribute('stroke', part.id === State.selectedPartId ? '#00e5ff' : 'rgba(56,189,248,0.48)');
+          line.setAttribute('stroke-width', part.id === State.selectedPartId ? '2' : '1.15');
+          svg.appendChild(line);
+
+          const chip = document.createElement('button');
+          chip.type = 'button';
+          chip.dataset.partId = part.id;
+          chip.className = 'anatomy-label-chip' + (part.id === State.selectedPartId ? ' is-selected' : '');
+          chip.style.left = `${labelPt.x.toFixed(1)}px`;
+          chip.style.top = `${labelPt.y.toFixed(1)}px`;
+          chip.textContent = (part[State.lang] || part.en).name;
+          chip.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            selectPart(part.id, true);
+          });
+          layer.appendChild(chip);
+        });
+      }
+
+      function pickFromClientXY(clientX, clientY, canvas) {
+        if (!raycaster || !camera || !activeGroup) return null;
+        const rect = canvas.getBoundingClientRect();
+        pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+        pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(pointer, camera);
+
+        const candidates = [];
+        activeGroup.traverse(obj => {
+          if (obj.isMesh && obj.visible && obj.userData.partId) {
+            candidates.push(obj);
+          }
+        });
+
+        const hits = raycaster.intersectObjects(candidates, false);
+        return hits.length ? hits[0].object.userData.partId : null;
+      }
+
+      function bindCanvasEvents(wrap, canvas) {
+        canvas.addEventListener('pointerdown', (e) => {
+          isDragging = true;
+          dragMoved = false;
+          lastPointer = { x: e.clientX, y: e.clientY };
+        });
+
+        window.addEventListener('pointermove', (e) => {
+          if (!isDragging) return;
+          const dx = e.clientX - lastPointer.x;
+          const dy = e.clientY - lastPointer.y;
+          if (Math.hypot(dx, dy) > 4) dragMoved = true;
+          lastPointer = { x: e.clientX, y: e.clientY };
+
+          if (useFallbackOrbit) {
+            spherical.theta -= dx * 0.008;
+            spherical.phi = Math.max(0.25, Math.min(Math.PI * 0.55, spherical.phi - dy * 0.008));
+            updateFallbackCamera();
+          }
+        });
+
+        window.addEventListener('pointerup', (e) => {
+          if (!isDragging) return;
+          const wasClick = !dragMoved;
+          isDragging = false;
+          if (wasClick) {
+            const hitId = pickFromClientXY(e.clientX, e.clientY, canvas);
+            if (hitId) selectPart(hitId, true);
+          }
+        });
+
+        wrap.addEventListener('wheel', (e) => {
+          if (!useFallbackOrbit) return;
+          e.preventDefault();
+          spherical.radius = Math.max(1.0, Math.min(6.2, spherical.radius + e.deltaY * 0.002));
+          updateFallbackCamera();
+        }, { passive: false });
+
+        wrap.addEventListener('touchstart', (e) => {
+          if (e.touches.length === 2) {
+            pinStartDist = Math.hypot(
+              e.touches[0].clientX - e.touches[1].clientX,
+              e.touches[0].clientY - e.touches[1].clientY
+            );
+          }
+        }, { passive: true });
+
+        wrap.addEventListener('touchmove', (e) => {
+          if (e.touches.length === 2 && useFallbackOrbit) {
+            const dist = Math.hypot(
+              e.touches[0].clientX - e.touches[1].clientX,
+              e.touches[0].clientY - e.touches[1].clientY
+            );
+            if (pinStartDist > 0) {
+              spherical.radius = Math.max(1.0, Math.min(6.2, spherical.radius * (pinStartDist / dist)));
+              pinStartDist = dist;
+              updateFallbackCamera();
+            }
+          }
+        }, { passive: true });
+
+        window.addEventListener('resize', resize);
+      }
+
+      function animate() {
+        animId = requestAnimationFrame(animate);
+        t += 0.04;
+
+        // Gentle showcase rotation before startup screen completes
+        if (bodyRoot && !State.startupDone) {
+          bodyRoot.rotation.y += 0.02;
+        } else if (bodyRoot && Math.abs(bodyRoot.rotation.y) > 0.002) {
+          bodyRoot.rotation.y *= 0.88;
+          if (Math.abs(bodyRoot.rotation.y) < 0.003) bodyRoot.rotation.y = 0;
+        }
+
+        // Subtle pulse on selected or actively speaking body part
+        const pulseTargetId = State.speakingPartId || State.selectedPartId;
+        if (pulseTargetId && partMeshes.has(pulseTargetId)) {
+          const factor = 1 + Math.sin(t * 2.2) * 0.045;
+          partMeshes.get(pulseTargetId).forEach(m => {
+            if (!m.userData.baseScale) m.userData.baseScale = m.scale.clone();
+            m.scale.set(
+              m.userData.baseScale.x * factor,
+              m.userData.baseScale.y * factor,
+              m.userData.baseScale.z * factor
+            );
+          });
+        }
+
+        if (controls) controls.update();
+        if (renderer && scene && camera) {
+          renderer.render(scene, camera);
+          renderLabels();
+        }
+      }
+
+      return {
+        init,
+        resize,
+        setView,
+        highlightPart,
+        applyVisibility,
+        switchSex: (sexVal) => {
+          State.sex = sexVal;
+          applySexVariant();
+          applyVisibility();
+          highlightPart(State.selectedPartId);
+        }
+      };
+    })();
+
+    /* =========================================================================
+       9. UI RENDERING, SELECTION, BEGINNER MODE & QUIZ LOGIC
+       ========================================================================= */
+    function getPartById(id) {
+      return ANATOMY_PARTS.find(p => p.id === id) || ANATOMY_PARTS[0];
+    }
+
+    function getSystemLabel(sysId) {
+      const sys = BODY_SYSTEMS.find(s => s.id === sysId);
+      return sys ? (sys[State.lang] || sys.en) : sysId;
+    }
+
+    function selectPart(partId, shouldSpeak = true) {
+      const part = getPartById(partId);
+      State.selectedPartId = part.id;
+
+      // Ensure part's layer and isolated system allow it to be visible
+      if (!State.layers[part.layer]) {
+        State.layers[part.layer] = true;
+      }
+      if (State.activeSystem !== 'all' && State.activeSystem !== part.system) {
+        State.activeSystem = 'all';
+      }
+
+      Anatomy3D.applyVisibility();
+      Anatomy3D.highlightPart(part.id);
+      renderInspector();
+      renderSystemsList();
+      renderLayerButtons();
+      renderAllPartChips();
+
+      if (shouldSpeak) {
+        SoundFX.select();
+        VoiceNarrator.speakPart(part, false);
+      }
+    }
+
+    function renderInspector() {
+      const part = getPartById(State.selectedPartId);
+      const loc = part[State.lang] || part.en;
+      const sysName = getSystemLabel(part.system);
+
+      document.getElementById('active-part-pill-name').textContent = loc.name;
+      document.getElementById('active-part-pill-system').textContent = `• ${sysName}`;
+      document.getElementById('inspector-system-tag').textContent = sysName;
+      document.getElementById('inspector-part-name').textContent = loc.name;
+      document.getElementById('inspector-description').textContent = loc.desc;
+      document.getElementById('inspector-function').textContent = loc.func;
+      document.getElementById('inspector-fact').textContent = loc.fact;
+
+      const beginnerCard = document.getElementById('beginner-card');
+      const beginnerTip = document.getElementById('beginner-tip-text');
+      if (beginnerCard) {
+        beginnerCard.classList.toggle('hidden', !State.beginnerMode);
+      }
+      if (beginnerTip) {
+        beginnerTip.textContent = `${loc.name}: ${loc.func}`;
+      }
+    }
+
+    function renderSystemsList() {
+      const container = document.getElementById('systems-list');
+      if (!container) return;
+      container.innerHTML = '';
+
+      BODY_SYSTEMS.forEach(sys => {
+        const active = State.activeSystem === sys.id;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className =
+          'w-full px-3 py-2 rounded-xl text-xs font-semibold flex items-center justify-between transition border cursor-pointer ' +
+          (active
+            ? 'neon-active text-white'
+            : 'bg-slate-950/60 hover:bg-slate-900 text-slate-200 border-sky-400/20');
+        btn.innerHTML = `
+          <span class="flex items-center gap-2 truncate">
+            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${sys.color}"></span>
+            <span class="truncate">${sys[State.lang] || sys.en}</span>
+          </span>
+          <span class="text-[10px] uppercase tracking-wider text-cyan-300">${active ? '●' : ''}</span>
+        `;
+        btn.addEventListener('click', () => {
+          SoundFX.click();
+          State.activeSystem = active ? 'all' : sys.id;
+          renderSystemsList();
+          Anatomy3D.applyVisibility();
+        });
+        container.appendChild(btn);
+      });
+    }
+
+    function renderLayerButtons() {
+      document.querySelectorAll('.layer-btn').forEach(btn => {
+        const key = btn.dataset.layerBtn;
+        const isOn = Boolean(State.layers[key]);
+        btn.classList.toggle('bg-cyan-500/20', isOn);
+        btn.classList.toggle('border-cyan-400/50', isOn);
+        btn.classList.toggle('text-white', isOn);
+        btn.classList.toggle('bg-slate-900/70', !isOn);
+        btn.classList.toggle('border-slate-700', !isOn);
+        btn.classList.toggle('text-slate-400', !isOn);
+      });
+    }
+
+    function renderAllPartChips() {
+      const box = document.getElementById('all-parts-chips');
+      if (!box) return;
+      box.innerHTML = '';
+
+      ANATOMY_PARTS.forEach(part => {
+        const loc = part[State.lang] || part.en;
+        const selected = part.id === State.selectedPartId;
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className =
+          'px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition cursor-pointer ' +
+          (selected
+            ? 'bg-cyan-500/25 border-cyan-400 text-white'
+            : 'bg-slate-950/70 border-sky-400/20 text-slate-300 hover:border-cyan-400/50 hover:text-white');
+        chip.textContent = loc.name;
+        chip.addEventListener('click', () => selectPart(part.id, true));
+        box.appendChild(chip);
+      });
+    }
+
+    function renderSearchResults(query) {
+      const list = document.getElementById('search-results-list');
+      const clearBtn = document.getElementById('btn-clear-search');
+      if (!list) return;
+
+      const q = (query || '').trim().toLowerCase();
+      if (clearBtn) clearBtn.classList.toggle('hidden', q.length === 0);
+
+      if (!q) {
+        list.innerHTML = '';
+        return;
+      }
+
+      const matches = ANATOMY_PARTS.filter(p => {
+        const enName = (p.en.name || '').toLowerCase();
+        const neName = (p.ne.name || '').toLowerCase();
+        const sysName = getSystemLabel(p.system).toLowerCase();
+        return enName.includes(q) || neName.includes(q) || sysName.includes(q) || p.id.includes(q);
+      });
+
+      list.innerHTML = '';
+      if (!matches.length) {
+        const empty = document.createElement('div');
+        empty.className = 'text-xs text-slate-400 px-2 py-1';
+        empty.textContent = UI_TEXT[State.lang].noMatch;
+        list.appendChild(empty);
+        return;
+      }
+
+      matches.slice(0, 8).forEach(part => {
+        const loc = part[State.lang] || part.en;
+        const item = document.createElement('button');
+        item.type = 'button';
+        item.className = 'w-full text-left px-2.5 py-1.5 rounded-lg text-xs bg-slate-900/90 hover:bg-cyan-500/20 border border-sky-400/25 text-white flex items-center justify-between cursor-pointer';
+        item.innerHTML = `<span>${loc.name}</span><span class="text-[10px] text-cyan-300">${getSystemLabel(part.system)}</span>`;
+        item.addEventListener('click', () => {
+          selectPart(part.id, true);
+          list.innerHTML = '';
+        });
+        list.appendChild(item);
+      });
+    }
+
+    function renderQuiz() {
+      const card = document.getElementById('quiz-card');
+      if (!card) return;
+      card.classList.toggle('hidden', !State.quizMode);
+      if (!State.quizMode) return;
+
+      const t = UI_TEXT[State.lang];
+      const qObj = QUIZ_QUESTIONS[State.quizIndex % QUIZ_QUESTIONS.length];
+      const qData = qObj[State.lang] || qObj.en;
+
+      document.getElementById('quiz-score-badge').textContent = `${t.scorePrefix} ${State.quizScore}`;
+      document.getElementById('quiz-question-text').textContent = qData.q;
+      document.getElementById('quiz-feedback-text').textContent = '';
+
+      const optBox = document.getElementById('quiz-options-box');
+      optBox.innerHTML = '';
+      State.quizAnswered = false;
+
+      qData.options.forEach((optText, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'w-full text-left px-3 py-2 rounded-lg text-xs font-semibold bg-slate-950/80 hover:bg-purple-500/25 border border-purple-400/30 text-slate-100 transition cursor-pointer';
+        btn.textContent = optText;
+        btn.addEventListener('click', () => {
+          if (State.quizAnswered) return;
+          State.quizAnswered = true;
+          const isRight = idx === qData.answer;
+          const fb = document.getElementById('quiz-feedback-text');
+          if (isRight) {
+            State.quizScore += 1;
+            SoundFX.correct();
+            btn.classList.add('bg-emerald-500/30', 'border-emerald-400', 'text-emerald-100');
+            if (fb) fb.textContent = `${t.correct} ${qData.explain}`;
+            selectPart(qObj.partId, false);
+            VoiceNarrator.speakText(`${t.correct} ${qData.explain}`, qObj.partId, false);
+          } else {
+            SoundFX.wrong();
+            btn.classList.add('bg-rose-500/30', 'border-rose-400', 'text-rose-100');
+            if (fb) fb.textContent = `${t.incorrect} ${qData.explain}`;
+            VoiceNarrator.speakText(`${t.incorrect} ${qData.explain}`, null, false);
+          }
+          document.getElementById('quiz-score-badge').textContent = `${t.scorePrefix} ${State.quizScore}`;
+        });
+        optBox.appendChild(btn);
+      });
+    }
+
+    function applyLanguage(lang) {
+      State.lang = lang === 'ne' ? 'ne' : 'en';
+      const t = UI_TEXT[State.lang];
+
+      document.getElementById('ui-app-title').textContent = t.appTitle;
+      document.getElementById('ui-app-subtitle').textContent = t.appSubtitle;
+      document.getElementById('ui-male').textContent = t.male;
+      document.getElementById('ui-female').textContent = t.female;
+      document.getElementById('ui-beginner-btn').textContent = t.beginnerBtn;
+      document.getElementById('ui-quiz-btn').textContent = t.quizBtn;
+      document.getElementById('ui-sfx-label').textContent = SoundFX.isEnabled() ? t.sfxOn : t.sfxOff;
+      document.getElementById('ui-search-label').textContent = t.searchLabel;
+      document.getElementById('part-search-input').placeholder = t.searchPlaceholder;
+      document.getElementById('ui-layers-title').textContent = t.layersTitle;
+      document.getElementById('btn-reset-layers').textContent = t.showAll;
+      document.getElementById('ui-layer-skin').textContent = t.layerSkin;
+      document.getElementById('ui-layer-muscles').textContent = t.layerMuscles;
+      document.getElementById('ui-layer-skeleton').textContent = t.layerSkeleton;
+      document.getElementById('ui-layer-organs').textContent = t.layerOrgans;
+      document.getElementById('ui-systems-title').textContent = t.systemsTitle;
+      document.getElementById('ui-all-systems').textContent = t.allSystems;
+      document.getElementById('ui-view-front').textContent = t.viewFront;
+      document.getElementById('ui-view-back').textContent = t.viewBack;
+      document.getElementById('ui-view-left').textContent = t.viewLeft;
+      document.getElementById('ui-view-right').textContent = t.viewRight;
+      document.getElementById('ui-view-reset').textContent = t.viewReset;
+      document.getElementById('ui-labels-btn').textContent = State.labelsVisible ? t.labelsOn : t.labelsOff;
+      document.getElementById('ui-focus-btn').textContent = State.focusMode ? t.exitFocusBtn : t.focusBtn;
+      document.getElementById('ui-fullscreen-btn').textContent = t.fullscreenBtn;
+      document.getElementById('ui-drag-hint').textContent = t.dragHint;
+      document.getElementById('ui-voice-title').textContent = t.voiceTitle;
+      document.getElementById('ui-voice-on').textContent = VoiceNarrator.isEnabled() ? t.voiceOn : t.voiceOff;
+      document.getElementById('ui-voice-speak').textContent = t.voiceSpeak;
+      document.getElementById('ui-voice-pause').textContent = t.voicePause;
+      document.getElementById('ui-voice-resume').textContent = t.voiceResume;
+      document.getElementById('ui-voice-stop').textContent = t.voiceStop;
+      document.getElementById('ui-voice-speed').textContent = t.voiceSpeed;
+      document.getElementById('ui-voice-volume').textContent = t.voiceVolume;
+      document.getElementById('ui-beginner-title').textContent = t.beginnerTitle;
+      document.getElementById('ui-beginner-next').textContent = t.beginnerNext;
+      document.getElementById('ui-quiz-title').textContent = t.quizTitle;
+      document.getElementById('ui-quiz-speak').textContent = t.quizSpeak;
+      document.getElementById('ui-quiz-next').textContent = t.quizNext;
+      document.getElementById('ui-desc-heading').textContent = t.descHeading;
+      document.getElementById('ui-func-heading').textContent = t.funcHeading;
+      document.getElementById('ui-fact-heading').textContent = t.factHeading;
+      document.getElementById('ui-all-parts-heading').textContent = t.allPartsHeading;
+      document.getElementById('ui-footer-sub').textContent = t.footerSub;
+
+      const enBtn = document.getElementById('btn-lang-en');
+      const neBtn = document.getElementById('btn-lang-ne');
+      enBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer ' +
+        (State.lang === 'en' ? 'bg-cyan-500/25 text-cyan-200 border border-cyan-400/50' : 'text-slate-300 hover:text-white border border-transparent');
+      neBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer ' +
+        (State.lang === 'ne' ? 'bg-cyan-500/25 text-cyan-200 border border-cyan-400/50' : 'text-slate-300 hover:text-white border border-transparent');
+
+      VoiceNarrator.refreshLocaleBadge();
+      renderSystemsList();
+      renderInspector();
+      renderAllPartChips();
+      renderQuiz();
+      Anatomy3D.applyVisibility();
+    }
+
+    /* =========================================================================
+       10. EVENT BINDINGS & 1.5s STARTUP SEQUENCE
+       ========================================================================= */
+    function bindEvents() {
+      // Language toggles
+      document.getElementById('btn-lang-en').addEventListener('click', () => {
+        SoundFX.click();
+        applyLanguage('en');
+      });
+      document.getElementById('btn-lang-ne').addEventListener('click', () => {
+        SoundFX.click();
+        applyLanguage('ne');
+      });
+
+      // Male / Female toggles
+      const maleBtn = document.getElementById('btn-sex-male');
+      const femaleBtn = document.getElementById('btn-sex-female');
+      maleBtn.addEventListener('click', () => {
+        SoundFX.click();
+        State.sex = 'male';
+        maleBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-cyan-500/25 text-cyan-200 border border-cyan-400/50 transition cursor-pointer';
+        femaleBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-300 hover:text-white border border-transparent transition cursor-pointer';
+        Anatomy3D.switchSex('male');
+      });
+      femaleBtn.addEventListener('click', () => {
+        SoundFX.click();
+        State.sex = 'female';
+        femaleBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-cyan-500/25 text-cyan-200 border border-cyan-400/50 transition cursor-pointer';
+        maleBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-300 hover:text-white border border-transparent transition cursor-pointer';
+        Anatomy3D.switchSex('female');
+      });
+
+      // Beginner & Quiz modes
+      document.getElementById('btn-beginner-mode').addEventListener('click', () => {
+        SoundFX.click();
+        State.beginnerMode = !State.beginnerMode;
+        document.getElementById('btn-beginner-mode').classList.toggle('neon-active', State.beginnerMode);
+        renderInspector();
+      });
+
+      document.getElementById('btn-beginner-next').addEventListener('click', () => {
+        SoundFX.click();
+        State.beginnerIndex = (State.beginnerIndex + 1) % ANATOMY_PARTS.length;
+        selectPart(ANATOMY_PARTS[State.beginnerIndex].id, true);
+      });
+
+      document.getElementById('btn-quiz-mode').addEventListener('click', () => {
+        SoundFX.click();
+        State.quizMode = !State.quizMode;
+        document.getElementById('btn-quiz-mode').classList.toggle('neon-active', State.quizMode);
+        renderQuiz();
+        if (State.quizMode) {
+          const qObj = QUIZ_QUESTIONS[State.quizIndex % QUIZ_QUESTIONS.length];
+          const qData = qObj[State.lang] || qObj.en;
+          VoiceNarrator.speakText(qData.q, null, false);
+        }
+      });
+
+      document.getElementById('btn-quiz-speak').addEventListener('click', () => {
+        SoundFX.click();
+        const qObj = QUIZ_QUESTIONS[State.quizIndex % QUIZ_QUESTIONS.length];
+        const qData = qObj[State.lang] || qObj.en;
+        VoiceNarrator.speakText(qData.q, null, true);
+      });
+
+      document.getElementById('btn-quiz-next').addEventListener('click', () => {
+        SoundFX.click();
+        State.quizIndex = (State.quizIndex + 1) % QUIZ_QUESTIONS.length;
+        renderQuiz();
+        const qObj = QUIZ_QUESTIONS[State.quizIndex % QUIZ_QUESTIONS.length];
+        const qData = qObj[State.lang] || qObj.en;
+        VoiceNarrator.speakText(qData.q, null, false);
+      });
+
+      // Sound SFX toggle
+      document.getElementById('btn-sfx-toggle').addEventListener('click', () => {
+        const nextVal = !SoundFX.isEnabled();
+        SoundFX.setEnabled(nextVal);
+        if (nextVal) SoundFX.click();
+        document.getElementById('ui-sfx-label').textContent = nextVal ? UI_TEXT[State.lang].sfxOn : UI_TEXT[State.lang].sfxOff;
+      });
+
+      // Search input
+      const searchInput = document.getElementById('part-search-input');
+      searchInput.addEventListener('input', (e) => renderSearchResults(e.target.value));
+      document.getElementById('btn-clear-search').addEventListener('click', () => {
+        searchInput.value = '';
+        renderSearchResults('');
+      });
+
+      // Layer toggles
+      document.querySelectorAll('.layer-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          SoundFX.click();
+          const key = btn.dataset.layerBtn;
+          State.layers[key] = !State.layers[key];
+          renderLayerButtons();
+          Anatomy3D.applyVisibility();
+        });
+      });
+
+      document.getElementById('btn-reset-layers').addEventListener('click', () => {
+        SoundFX.click();
+        State.layers = { skin: true, muscles: true, skeleton: true, organs: true };
+        State.activeSystem = 'all';
+        renderLayerButtons();
+        renderSystemsList();
+        Anatomy3D.applyVisibility();
+      });
+
+      document.getElementById('btn-system-all').addEventListener('click', () => {
+        SoundFX.click();
+        State.activeSystem = 'all';
+        renderSystemsList();
+        Anatomy3D.applyVisibility();
+      });
+
+      // Camera view presets
+      document.getElementById('btn-view-front').addEventListener('click', () => { SoundFX.click(); Anatomy3D.setView('front'); });
+      document.getElementById('btn-view-back').addEventListener('click', () => { SoundFX.click(); Anatomy3D.setView('back'); });
+      document.getElementById('btn-view-left').addEventListener('click', () => { SoundFX.click(); Anatomy3D.setView('left'); });
+      document.getElementById('btn-view-right').addEventListener('click', () => { SoundFX.click(); Anatomy3D.setView('right'); });
+      document.getElementById('btn-view-reset').addEventListener('click', () => { SoundFX.click(); Anatomy3D.setView('front'); });
+
+      // Labels toggle
+      document.getElementById('btn-labels-toggle').addEventListener('click', () => {
+        SoundFX.click();
+        State.labelsVisible = !State.labelsVisible;
+        document.getElementById('ui-labels-btn').textContent = State.labelsVisible ? UI_TEXT[State.lang].labelsOn : UI_TEXT[State.lang].labelsOff;
+        Anatomy3D.applyVisibility();
+      });
+
+      // Focus / Zen Body Mode
+      document.getElementById('btn-focus-mode').addEventListener('click', () => {
+        SoundFX.click();
+        State.focusMode = !State.focusMode;
+        document.body.classList.toggle('focus-mode', State.focusMode);
+        document.getElementById('ui-focus-btn').textContent = State.focusMode ? UI_TEXT[State.lang].exitFocusBtn : UI_TEXT[State.lang].focusBtn;
+        setTimeout(() => {
+          Anatomy3D.resize();
+          Anatomy3D.setView('front');
+        }, 50);
+      });
+
+      // Fullscreen toggle
+      document.getElementById('btn-fullscreen').addEventListener('click', () => {
+        SoundFX.click();
+        const card = document.getElementById('viewer-card');
+        if (!document.fullscreenElement && card && card.requestFullscreen) {
+          card.requestFullscreen().catch(() => {});
+        } else if (document.fullscreenElement && document.exitFullscreen) {
+          document.exitFullscreen().catch(() => {});
+        }
+      });
+
+      // Voice controls
+      document.getElementById('btn-voice-toggle').addEventListener('click', () => {
+        SoundFX.click();
+        const nextVal = !VoiceNarrator.isEnabled();
+        VoiceNarrator.setEnabled(nextVal);
+        document.getElementById('ui-voice-on').textContent = nextVal ? UI_TEXT[State.lang].voiceOn : UI_TEXT[State.lang].voiceOff;
+      });
+
+      document.getElementById('btn-voice-speak').addEventListener('click', () => {
+        SoundFX.click();
+        VoiceNarrator.speakPart(getPartById(State.selectedPartId), true);
+      });
+
+      document.getElementById('btn-inspector-replay').addEventListener('click', () => {
+        SoundFX.click();
+        VoiceNarrator.speakPart(getPartById(State.selectedPartId), true);
+      });
+
+      document.getElementById('btn-voice-pause').addEventListener('click', () => {
+        SoundFX.click();
+        VoiceNarrator.pause();
+      });
+
+      document.getElementById('btn-voice-resume').addEventListener('click', () => {
+        SoundFX.click();
+        VoiceNarrator.resume();
+      });
+
+      document.getElementById('btn-voice-stop').addEventListener('click', () => {
+        SoundFX.click();
+        VoiceNarrator.stop();
+      });
+
+      document.getElementById('voice-speed-range').addEventListener('input', (e) => {
+        const val = parseFloat(e.target.value) || 0.95;
+        VoiceNarrator.setRate(val);
+        document.getElementById('voice-speed-val').textContent = `${val.toFixed(2)}x`;
+      });
+
+      document.getElementById('voice-volume-range').addEventListener('input', (e) => {
+        const val = parseFloat(e.target.value);
+        VoiceNarrator.setVolume(val);
+        document.getElementById('voice-volume-val').textContent = `${Math.round(val * 100)}%`;
+      });
+
+      // Retry 3D button in error banner
+      document.getElementById('btn-retry-3d').addEventListener('click', () => {
+        Anatomy3D.init();
+        Anatomy3D.setView('front');
+      });
+    }
+
+    function runStartup() {
+      const screen = document.getElementById('startup-screen');
+      const bar = document.getElementById('startup-bar');
+      const pctEl = document.getElementById('startup-pct-label');
+      const stageEl = document.getElementById('startup-stage-label');
+      const enterBtn = document.getElementById('btn-enter-explorer');
+
+      const stages = [
+        { at: 0, text: 'Initializing 3D Anatomy Explorer' },
+        { at: 30, text: 'Loading Human Anatomy' },
+        { at: 65, text: 'Preparing 3D Body Systems' },
+        { at: 92, text: 'Ready to Explore' }
+      ];
+
+      function dismiss() {
+        if (State.startupDone) return;
+        State.startupDone = true;
+        if (bar) bar.style.width = '100%';
+        if (pctEl) pctEl.textContent = '100%';
+        if (stageEl) stageEl.textContent = 'Ready to Explore';
+        if (screen) {
+          screen.classList.add('opacity-0', 'pointer-events-none');
+          setTimeout(() => {
+            screen.style.display = 'none';
+            Anatomy3D.resize();
+            Anatomy3D.setView('front');
+          }, 480);
+        }
+      }
+
+      if (enterBtn) {
+        enterBtn.addEventListener('click', () => {
+          SoundFX.click();
+          dismiss();
+        });
+      }
+
+      // Fast ~1.5s progress bar (1500ms total: 20 ticks x 75ms = +5% per tick)
+      let pct = 0;
+      const interval = setInterval(() => {
+        pct = Math.min(100, pct + 5);
+        if (bar) bar.style.width = `${pct}%`;
+        if (pctEl) pctEl.textContent = `${pct}%`;
+
+        const activeStage = [...stages].reverse().find(s => pct >= s.at);
+        if (activeStage && stageEl) stageEl.textContent = activeStage.text;
+
+        if (pct >= 100) {
+          clearInterval(interval);
+          setTimeout(dismiss, 120);
+        }
+      }, 75);
+
+      // Guaranteed safety timeout so it never hangs under any timer throttling
+      setTimeout(dismiss, 1800);
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      bindEvents();
+      applyLanguage('en');
+      Anatomy3D.init();
+      Anatomy3D.setView('front');
+      selectPart('heart', false);
+      runStartup();
+    });
+  </script>
+</body>
+</html>
+```
