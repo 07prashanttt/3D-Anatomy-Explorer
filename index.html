@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>3D Human Anatomy Explorer — Built by Prashant</title>
+<style>
+:root{--bg:#07111f;--panel:#101e31;--cyan:#39d9ff;--text:#eaf5ff;--muted:#91a9c2}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#142b46,#060b13 65%);color:var(--text);font-family:Inter,system-ui,Arial;min-height:100vh}
+header{padding:16px 20px;border-bottom:1px solid #29445d;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font-size:20px;margin:0}header small{color:var(--muted)}button,select,input{background:#14243a;color:var(--text);border:1px solid #33516b;border-radius:10px;padding:10px 12px;font:inherit}button{cursor:pointer;transition:.15s}button:hover{border-color:var(--cyan);box-shadow:0 0 14px #39d9ff33}button.active{background:#0d536d;border-color:var(--cyan)}
+main{display:grid;grid-template-columns:260px minmax(0,1fr) 290px;gap:14px;padding:14px;min-height:calc(100vh - 70px)}.panel{background:#0c1728cc;border:1px solid #233b55;border-radius:16px;padding:14px;box-shadow:0 10px 30px #0003}.side h3{margin:4px 0 12px}.syslist{display:grid;gap:8px}.syslist button{text-align:left}.stage{position:relative;min-height:600px;background:radial-gradient(ellipse at center,#16314a66,#09132200 65%);border:1px solid #25415b;border-radius:18px;overflow:hidden}#scene{width:100%;height:100%;position:absolute;inset:0}.stagebar{position:absolute;top:12px;left:12px;right:12px;display:flex;gap:7px;flex-wrap:wrap;z-index:2}.stagebar button{padding:8px 10px}.bottomhint{position:absolute;bottom:12px;left:12px;color:#adc5dc;background:#091322bb;padding:9px 12px;border-radius:10px;font-size:12px}
+.info h2{margin:0 0 4px}.info p{line-height:1.55;color:#c5d6e8}.muted{color:var(--muted)}.voicecontrols{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.wide{grid-column:1/-1}.slider{width:100%}.pill{display:inline-block;background:#143a50;color:#9cecff;padding:5px 8px;border-radius:999px;font-size:12px;margin:3px}.search{width:100%;margin-bottom:10px}.hidden{display:none}.quizbox{margin-top:14px;border-top:1px solid #263f57;padding-top:12px}.footer{text-align:center;padding:12px;color:#7891aa;font-size:12px}
+@media(max-width:1000px){main{grid-template-columns:220px 1fr}.info{grid-column:1/-1}.stage{min-height:520px}}
+@media(max-width:650px){main{display:flex;flex-direction:column;padding:8px}.stage{min-height:62vh;order:1}.side{order:2}.info{order:3}.syslist{grid-template-columns:1fr 1fr}.stagebar{max-height:45%;overflow:auto}header h1{font-size:17px}}
+</style>
+</head>
+<body>
+<header><div><h1>🧬 3D Human Anatomy Explorer</h1><small>Interactive learning • Built by Prashant ❤️</small></div><div><select id="lang"><option value="ne">नेपाली आवाज र पाठ</option><option value="en">English voice & text</option></select> <button id="voiceToggle" class="active">🔊 Voice ON</button></div></header>
+<main>
+<aside class="panel side"><h3>Body systems</h3><input class="search" id="search" placeholder="🔎 Search parts (heart, brain...)"><div class="syslist" id="systems"></div><h3 style="margin-top:16px">Layers</h3><div class="syslist"><button id="skin">🧍 Skin / Body</button><button id="skeleton">🦴 Skeleton</button><button id="organs">🫀 Organs</button><button id="muscles">💪 Muscles (visual)</button></div></aside>
+<section class="stage"><div id="scene"></div><div class="stagebar"><button data-view="front">Front</button><button data-view="back">Back</button><button data-view="left">Left</button><button data-view="right">Right</button><button id="reset">↻ Reset</button><button id="labels">Labels ON</button><button id="loadModel">📦 Load GLB/GLTF</button><input id="modelFile" type="file" accept=".glb,.gltf" hidden></div><div class="bottomhint">Drag to rotate • Scroll to zoom • Tap a glowing part • Import a 3D model file</div></section>
+<aside class="panel info"><div id="details"><span class="pill">Welcome</span><h2>Explore the human body</h2><p>Tap a body region or choose a part from search to learn its name and function. This anatomy-inspired 3D study model is for educational exploration.</p></div><div class="voicecontrols"><button id="speak">▶ Speak</button><button id="stop">⏹ Stop</button><button id="pause">⏸ Pause</button><button id="resume">▶ Resume</button></div><label class="muted">Speaking speed</label><input id="speed" class="slider" type="range" min=".6" max="1.4" step=".1" value="1"><label class="muted">Volume</label><input id="volume" class="slider" type="range" min="0" max="1" step=".1" value="1"><div class="quizbox"><h3>🧠 Quick quiz</h3><p id="question">Press start for a question.</p><div id="answers"></div><button id="quiz" class="wide" style="margin-top:8px">Start / Next question</button><p id="feedback"></p></div></aside>
+</main><div class="footer">Built by Prashant ❤️ • Educational visualization, not a medical diagnostic tool</div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';\nimport {GLTFLoader} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
+const parts=[
+{name:'Brain',sys:'Nervous System',pos:[0,2.65,0],shape:'sphere',scale:[.38,.35,.34],hi:'मस्तिष्क शरीर का नियंत्रण केंद्र है। यह सोचने, याद रखने, संवेदना और शरीर के अनेक कार्यों को नियंत्रित करता है।',en:'The brain is the control center of the nervous system. It supports thought, memory, sensation and coordinates many body functions.',ne:'मस्तिष्क शरीरको नियन्त्रण केन्द्र हो। यसले सोचाइ, स्मरण, संवेदना र शरीरका धेरै कार्यहरू नियन्त्रण गर्छ।'},
+{name:'Skull',sys:'Skeletal System',pos:[0,2.65,0],shape:'sphere',scale:[.42,.4,.38],hi:'खोपड़ी मस्तिष्क की रक्षा करती है और चेहरे की संरचना को सहारा देती है।',en:'The skull protects the brain and supports the structure of the face.',ne:'खोपडीले मस्तिष्कको सुरक्षा गर्छ र अनुहारको संरचनालाई सहारा दिन्छ।'},
+{name:'Eyes',sys:'Sensory System',pos:[0,2.76,.29],shape:'sphere',scale:[.1,.08,.07],hi:'आँखें प्रकाश को ग्रहण करती हैं और दृष्टि में मदद करती हैं।',en:'The eyes detect light and help us see.',ne:'आँखाले प्रकाश ग्रहण गर्छ र हामीलाई देख्न मद्दत गर्छ।'},
+{name:'Lungs',sys:'Respiratory System',pos:[0,1.65,.02],shape:'sphere',scale:[.48,.52,.22],hi:'फेफड़े साँस के दौरान ऑक्सीजन लेने और कार्बन डाइऑक्साइड बाहर निकालने में मदद करते हैं।',en:'The lungs help take oxygen into the blood and remove carbon dioxide during breathing.',ne:'फोक्सोले सास लिँदा अक्सिजन शरीरमा लिन र कार्बन डाइअक्साइड बाहिर निकाल्न मद्दत गर्छ।'},
+{name:'Heart',sys:'Circulatory System',pos:[.15,1.65,.25],shape:'sphere',scale:[.22,.27,.2],hi:'हृदय रक्त को पूरे शरीर में पंप करता है ताकि कोशिकाओं तक ऑक्सीजन और पोषक तत्व पहुँचें।',en:'The heart pumps blood throughout the body, delivering oxygen and nutrients to cells.',ne:'मुटुले शरीरभरि रगत पम्प गर्छ, जसले कोशिकाहरूमा अक्सिजन र पोषक तत्व पुर्\u200dयाउँछ।'},
+{name:'Liver',sys:'Digestive System',pos:[-.28,1.15,.12],shape:'sphere',scale:[.4,.23,.2],hi:'यकृत पोषक तत्वों को संसाधित करता है, कुछ पदार्थों को साफ करता है और पित्त बनाता है।',en:'The liver processes nutrients, helps detoxify substances and produces bile.',ne:'कलेजोले पोषक तत्व प्रशोधन गर्छ, केही पदार्थ हटाउन मद्दत गर्छ र पित्त उत्पादन गर्छ।'},
+{name:'Stomach',sys:'Digestive System',pos:[.22,1.12,.15],shape:'sphere',scale:[.27,.34,.18],hi:'पेट भोजन को मिलाता है और अम्ल व एंजाइमों की मदद से पाचन करता है।',en:'The stomach mixes food and helps digest it using acid and enzymes.',ne:'पेटले खाना मिसाउँछ र अम्ल तथा एन्जाइमको सहायताले पचाउँछ।'},
+{name:'Kidneys',sys:'Urinary System',pos:[-.3,.95,-.1],shape:'sphere',scale:[.17,.22,.15],hi:'गुर्दे रक्त को फ़िल्टर करते हैं, अपशिष्ट निकालते हैं और पानी व इलेक्ट्रोलाइट संतुलन बनाए रखते हैं।',en:'The kidneys filter blood, remove waste and help regulate water and electrolyte balance.',ne:'मिर्गौलाले रगत छान्छ, फोहोर हटाउँछ र पानी तथा इलेक्ट्रोलाइट सन्तुलन कायम राख्न मद्दत गर्छ।'},
+{name:'Intestines',sys:'Digestive System',pos:[0,.75,.12],shape:'sphere',scale:[.38,.35,.18],hi:'आँतें भोजन से पोषक तत्व और पानी अवशोषित करती हैं।',en:'The intestines absorb nutrients and water from digested food.',ne:'आन्द्राले पचाइएको खानाबाट पोषक तत्व र पानी सोस्छ।'},
+{name:'Spine',sys:'Skeletal System',pos:[0,1.5,-.2],shape:'cylinder',scale:[.11,1.35,.11],hi:'रीढ़ शरीर को सहारा देती है, लचीलापन देती है और मेरुरज्जु की रक्षा करती है।',en:'The spine supports the body, allows movement and protects the spinal cord.',ne:'मेरुदण्डले शरीरलाई सहारा दिन्छ, चलायमान बनाउँछ र मेरुरज्जुको सुरक्षा गर्छ।'},
+{name:'Pelvis',sys:'Skeletal System',pos:[0,.55,0],shape:'sphere',scale:[.4,.23,.24],hi:'पेल्विस धड़ और पैरों को जोड़ती है तथा कई आंतरिक अंगों को सहारा देती है।',en:'The pelvis connects the trunk and legs and supports several internal organs.',ne:'पेल्भिसले धड र खुट्टालाई जोड्छ र भित्री अंगहरूलाई सहारा दिन्छ।'},
+{name:'Arm',sys:'Muscular System',pos:[-.65,1.45,0],shape:'cylinder',scale:[.13,.72,.13],hi:'बाँह और उसके जोड़ उठाने, पहुँचने और वस्तुओं को पकड़ने जैसी गतिविधियों में मदद करते हैं।',en:'The arm and its joints help with lifting, reaching and manipulating objects.',ne:'हातले उठाउने, पुग्ने र वस्तु समात्ने गतिविधिमा मद्दत गर्छ।'},
+{name:'Leg',sys:'Muscular System',pos:[-.22,-.1,0],shape:'cylinder',scale:[.17,.95,.17],hi:'पैर शरीर का वजन उठाते हैं और चलने, दौड़ने तथा संतुलन में मदद करते हैं।',en:'The legs support body weight and help with walking, running and balance.',ne:'खुट्टाले शरीरको वजन धान्छ र हिँड्न, दौडन तथा सन्तुलन कायम गर्न मद्दत गर्छ।'},
+{name:'Skin',sys:'Integumentary System',pos:[0,1.2,0],shape:'sphere',scale:[.7,1.6,.3],hi:'त्वचा शरीर की बाहरी सुरक्षा परत है। यह तापमान नियंत्रित करने और संवेदना में मदद करती है।',en:'Skin is the body’s protective outer barrier and helps regulate temperature and sensation.',ne:'छाला शरीरको बाहिरी सुरक्षा तह हो। यसले तापक्रम नियन्त्रण र संवेदनामा मद्दत गर्छ।'}
+];
+const sysnames=['All systems','Skeletal System','Muscular System','Nervous System','Circulatory System','Respiratory System','Digestive System','Urinary System','Endocrine System','Integumentary System','Sensory System'];
+let chosen=parts[0],voice=true,labelsOn=true,activeSystem='All systems';
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(document.querySelector('.stage').clientWidth,document.querySelector('.stage').clientHeight);renderer.setClearColor(0,0);document.querySelector('#scene').appendChild(renderer.domElement);
+const scene=new THREE.Scene();scene.background=null;
+const camera=new THREE.PerspectiveCamera(40,renderer.domElement.clientWidth/renderer.domElement.clientHeight,.1,100);camera.position.set(0,2.3,7);
+scene.add(new THREE.HemisphereLight(0x9edfff,0x192337,2));let light=new THREE.DirectionalLight(0xffffff,2);light.position.set(3,4,5);scene.add(light);
+const group=new THREE.Group();scene.add(group);
+const mats={body:new THREE.MeshStandardMaterial({color:0xb9c8d9,roughness:.5,transparent:true,opacity:.24}),bone:new THREE.MeshStandardMaterial({color:0xe7f3ff,roughness:.5}),organ:new THREE.MeshStandardMaterial({color:0xff6688,roughness:.4}),muscle:new THREE.MeshStandardMaterial({color:0xc45b70,roughness:.55}),highlight:new THREE.MeshStandardMaterial({color:0x35dcff,emissive:0x1b9ec4,emissiveIntensity:1.1})};
+const meshes=[];
+function addMesh(name,geom,pos,scale,mat){let m=new THREE.Mesh(geom,mat);m.position.set(...pos);m.scale.set(...scale);m.userData.part=name;group.add(m);meshes.push(m);return m}
+// mannequin simplified anatomy silhouette built from selectable shapes
+addMesh('Body',new THREE.CapsuleGeometry(.48,.95,6,12),[0,1.35,0],[1,1, .6],mats.body);
+addMesh('Body',new THREE.SphereGeometry(.32,20,16),[0,2.65,0],[1,1.15,.9],mats.body);
+addMesh('Body',new THREE.CylinderGeometry(.18,.23,.25,16),[0,2.27,0],[1,1,1],mats.body);
+for(let s of [-1,1]){addMesh('Arm',new THREE.CapsuleGeometry(.13,.6,4,8),[s*.62,1.5,0],[1,1,1],mats.body);addMesh('Arm',new THREE.CapsuleGeometry(.1,.48,4,8),[s*.76,.92,0],[1,1,1],mats.body);addMesh('Leg',new THREE.CapsuleGeometry(.18,.72,5,10),[s*.22,.3,0],[1,1,1],mats.body);addMesh('Leg',new THREE.CapsuleGeometry(.13,.65,5,10),[s*.22,-.55,0],[1,1,1],mats.body)}
+// Anatomy-inspired detail overlays: paired lung lobes and kidney shapes for a richer 3D study view.
+function detailMesh(name, geometry, pos, scale, material){return addMesh(name,geometry,pos,scale,material)}
+// Lung lobes: softly segmented forms, same selectable name
+for(const side of [-1,1]){
+ detailMesh('Lungs',new THREE.SphereGeometry(1,24,18),[side*.22,1.72,.07],[.24,.42,.17],mats.organ);
+ detailMesh('Kidneys',new THREE.SphereGeometry(1,24,18),[side*.30,.98,-.08],[.13,.19,.11],mats.organ);
+}
+// Heart's lower tapered contour is approximated with overlapping anatomical-inspired lobes
+detailMesh('Heart',new THREE.SphereGeometry(1,28,22),[.17,1.56,.29],[.14,.21,.17],mats.organ);
+// Selected part proxy geometry
+parts.forEach(p=>{let geo;
+if(p.name==='Heart'){geo=new THREE.SphereGeometry(1,28,22);p.scale=[.22,.27,.20];}
+else if(p.name==='Lungs'){geo=new THREE.SphereGeometry(1,28,22);}
+else if(p.name==='Brain'){geo=new THREE.SphereGeometry(1,32,24);}
+else if(p.shape==='cylinder'){geo=new THREE.CylinderGeometry(.1,.1,1,16);}
+else{geo=new THREE.SphereGeometry(1,28,22);}let mat=p.sys==='Skeletal System'?mats.bone:p.sys==='Muscular System'?mats.muscle:mats.organ;let m=addMesh(p.name,geo,p.pos,p.scale,mat);p.mesh=m});
+let floor=new THREE.GridHelper(5,20,0x244e69,0x152a3c);floor.position.y=-1.1;scene.add(floor);
+let ray=new THREE.Raycaster(),pointer=new THREE.Vector2();let drag=false,lastX=0,lastY=0;
+renderer.domElement.addEventListener('pointerdown',e=>{drag=true;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)});
+renderer.domElement.addEventListener('pointermove',e=>{if(drag){group.rotation.y+=(e.clientX-lastX)*.008;group.rotation.x+=(e.clientY-lastY)*.004;lastX=e.clientX;lastY=e.clientY}});
+renderer.domElement.addEventListener('pointerup',()=>drag=false);
+renderer.domElement.addEventListener('click',e=>{let r=renderer.domElement.getBoundingClientRect();pointer.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1);ray.setFromCamera(pointer,camera);let hit=ray.intersectObjects(meshes);if(hit.length){let nm=hit[0].object.userData.part;let p=parts.find(x=>x.name===nm);if(p)select(p)}});
+renderer.domElement.addEventListener('wheel',e=>{camera.position.z=Math.max(3,Math.min(10,camera.position.z+e.deltaY*.005))});
+function resize(){let stage=document.querySelector('.stage');renderer.setSize(stage.clientWidth,stage.clientHeight);camera.aspect=stage.clientWidth/stage.clientHeight;camera.updateProjectionMatrix()}window.addEventListener('resize',resize);
+function animate(){requestAnimationFrame(animate);renderer.render(scene,camera)}animate();
+function select(p){chosen=p;meshes.forEach(m=>{let match=m.userData.part===p.name;m.material=match?mats.highlight:(m.userData.part==='Body'?mats.body:(parts.find(x=>x.name===m.userData.part)?.sys==='Skeletal System'?mats.bone:parts.find(x=>x.name===m.userData.part)?.sys==='Muscular System'?mats.muscle:mats.organ))});renderDetails();speakText(textFor(p))}
+function textFor(p){return document.querySelector('#lang').value==='ne'?`${p.name}. ${p.ne||p.en}`:`${p.name}. ${p.en}`}
+function speakText(t){if(!voice||!('speechSynthesis'in window))return;speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(t);u.lang=document.querySelector('#lang').value==='ne'?'ne-NP':'en-US';u.rate=Number(document.querySelector('#speed').value);u.volume=Number(document.querySelector('#volume').value);let vs=speechSynthesis.getVoices();let v=vs.find(v=>v.lang.toLowerCase().startsWith(u.lang.toLowerCase()));if(v)u.voice=v;speechSynthesis.speak(u)}
+function renderDetails(){let hi=document.querySelector('#lang').value==='ne';document.querySelector('#details').innerHTML=`<span class="pill">${chosen.sys}</span><h2>${chosen.name}</h2><p>${hi?(chosen.ne||chosen.en):chosen.en}</p><p class="muted">Tap Speak to replay this explanation.</p>`}
+document.querySelector('#systems').innerHTML=sysnames.map(s=>`<button data-sys="${s}" class="${s===activeSystem?'active':''}">${s}</button>`).join('');
+document.querySelectorAll('[data-sys]').forEach(b=>b.onclick=()=>{activeSystem=b.dataset.sys;document.querySelectorAll('[data-sys]').forEach(x=>x.classList.toggle('active',x===b));let filtered=parts.filter(p=>activeSystem==='All systems'||p.sys===activeSystem);if(filtered.length)select(filtered[0]);meshes.forEach(m=>{let p=parts.find(x=>x.name===m.userData.part);m.visible=!p||activeSystem==='All systems'||p.sys===activeSystem})});
+document.querySelector('#search').addEventListener('input',e=>{let q=e.target.value.toLowerCase();let p=parts.find(p=>p.name.toLowerCase().includes(q));if(p&&q.length>1)select(p)});
+document.querySelector('#lang').onchange=()=>renderDetails();
+document.querySelector('#voiceToggle').onclick=()=>{voice=!voice;document.querySelector('#voiceToggle').textContent=voice?'🔊 Voice ON':'🔇 Voice OFF';document.querySelector('#voiceToggle').classList.toggle('active',voice);if(!voice)speechSynthesis.cancel()};
+document.querySelector('#speak').onclick=()=>speakText(textFor(chosen));document.querySelector('#stop').onclick=()=>speechSynthesis.cancel();document.querySelector('#pause').onclick=()=>speechSynthesis.pause();document.querySelector('#resume').onclick=()=>speechSynthesis.resume();
+document.querySelector('#reset').onclick=()=>{group.rotation.set(0,0,0);camera.position.set(0,2.3,7)};
+document.querySelector('#labels').onclick=()=>{labelsOn=!labelsOn;document.querySelector('#labels').textContent=labelsOn?'Labels ON':'Labels OFF'};
+document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{group.rotation.set(0,0,0);let v=b.dataset.view;camera.position.set(v==='left'?-7:v==='right'?7:0,2.3,v==='back'?-7:7);camera.lookAt(0,1,0)});
+['skin','skeleton','organs','muscles'].forEach(id=>document.querySelector('#'+id).onclick=()=>{let sys=id==='skeleton'?'Skeletal System':id==='muscles'?'Muscular System':id==='organs'?'All systems':'All systems';if(id==='skin')select(parts.find(p=>p.name==='Skin'));else{activeSystem=sys;document.querySelectorAll('[data-sys]').forEach(x=>x.classList.toggle('active',x.dataset.sys===sys));meshes.forEach(m=>{let p=parts.find(x=>x.name===m.userData.part);m.visible=!p||sys==='All systems'||p.sys===sys});let p=parts.find(p=>p.sys===sys);if(p)select(p)}});
+
+// Simple quiz: one-question cycle
+let qi=0;const quizItems=[{q:'Which organ pumps blood?',a:['Heart','Liver','Lungs'],correct:0},{q:'Which organ helps us breathe?',a:['Stomach','Lungs','Kidneys'],correct:1},{q:'What protects the brain?',a:['Skull','Pelvis','Liver'],correct:0},{q:'Which organ filters blood and makes urine?',a:['Heart','Kidneys','Eyes'],correct:1}];
+function quiz(){let q=quizItems[qi%quizItems.length];document.querySelector('#question').textContent=q.q;document.querySelector('#feedback').textContent='';document.querySelector('#answers').innerHTML=q.a.map((a,i)=>`<button style="display:block;width:100%;margin:5px 0" data-a="${i}">${a}</button>`).join('');document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{let ok=Number(b.dataset.a)===q.correct;let msg=ok?'Correct!':'Not quite. Correct answer: '+q.a[q.correct];document.querySelector('#feedback').textContent=msg;if(voice)speakText(msg);qi++})}
+document.querySelector('#quiz').onclick=quiz;
+
+const importedModels=[];
+document.querySelector('#loadModel').onclick=()=>document.querySelector('#modelFile').click();
+document.querySelector('#modelFile').addEventListener('change',ev=>{
+ const file=ev.target.files?.[0]; if(!file)return;
+ const url=URL.createObjectURL(file);
+ new GLTFLoader().load(url,g=>{
+  const model=g.scene; model.scale.setScalar(1); model.position.set(0,0,0);
+  group.add(model); importedModels.push(model);
+  document.querySelector('#details').innerHTML='<span class="pill">3D model loaded</span><h2>'+file.name.replace(/[<>]/g,'')+'</h2><p>Imported model is now in the 3D scene. Rotate and zoom to inspect it.</p>';
+  URL.revokeObjectURL(url);
+ },undefined,err=>{alert('Model could not be loaded. Try a valid .glb file.');URL.revokeObjectURL(url);});
+ ev.target.value='';
+});
+\nrenderDetails();speechSynthesis?.getVoices();
+</script>
+</body></html>
